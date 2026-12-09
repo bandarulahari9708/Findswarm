@@ -63,7 +63,6 @@ function validateStrongPassword(password: string): string | null {
 export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [fullName, setFullName] = useState('');
-  const [campusId, setCampusId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -136,7 +135,6 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             fullName: fullName.trim(),
-            campusId: campusId.trim() || undefined,
             email: cleanEmail,
             password,
           }),
@@ -321,33 +319,18 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'signup' && (
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
-                    Full Name *
-                  </label>
-                  <div className="relative">
-                    <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
-                    <input
-                      type="text"
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Aarav Sharma"
-                      className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
-                    Campus Roll / ID
-                  </label>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-300">
+                  Full Name *
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
                   <input
                     type="text"
-                    value={campusId}
-                    onChange={(e) => setCampusId(e.target.value)}
-                    placeholder="BESTIU-CSE-2026"
-                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Aarav Sharma"
+                    className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                 </div>
               </div>
