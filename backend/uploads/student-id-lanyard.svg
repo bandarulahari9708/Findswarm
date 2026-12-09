@@ -7,25 +7,20 @@
   </defs>
   <rect width="400" height="300" fill="url(#bg3)" rx="16"/>
   <!-- Lanyard Strap -->
-  <path d="M 165 20 L 195 95 M 235 20 L 205 95" stroke="#2563eb" stroke-width="12" stroke-linecap="round"/>
-  <circle cx="200" cy="96" r="8" fill="#cbd5e1"/>
+  <path d="M 165 18 L 195 82 M 235 18 L 205 82" stroke="#2563eb" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="200" cy="83" r="8" fill="#cbd5e1"/>
   <!-- Transparent Sleeve -->
-  <rect x="135" y="104" width="130" height="156" rx="10" fill="#e2e8f0" fill-opacity="0.18" stroke="#94a3b8" stroke-width="2"/>
+  <rect x="135" y="91" width="130" height="132" rx="10" fill="#e2e8f0" fill-opacity="0.18" stroke="#94a3b8" stroke-width="2"/>
   <!-- ID Card inside -->
-  <rect x="145" y="114" width="110" height="136" rx="7" fill="#f8fafc"/>
-  <rect x="145" y="114" width="110" height="28" rx="7" fill="#1e3a8a"/>
-  <text x="200" y="132" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="10" font-weight="bold">BESTIU CAMPUS</text>
+  <rect x="145" y="100" width="110" height="114" rx="7" fill="#f8fafc"/>
+  <rect x="145" y="100" width="110" height="26" rx="7" fill="#1e3a8a"/>
+  <text x="200" y="117" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="10" font-weight="bold">BESTIU CAMPUS</text>
   <!-- Avatar -->
-  <rect x="175" y="152" width="50" height="48" rx="6" fill="#cbd5e1"/>
-  <circle cx="200" cy="170" r="10" fill="#64748b"/>
-  <path d="M 183 196 C 183 184, 217 184, 217 196" fill="#64748b"/>
-  <!-- Card Details -->
-  <rect x="160" y="210" width="80" height="7" rx="3" fill="#334155"/>
-  <rect x="172" y="223" width="56" height="5" rx="2" fill="#94a3b8"/>
-  <!-- Smart chip -->
-  <rect x="154" y="164" width="14" height="11" rx="2" fill="#f59e0b"/>
-  <!-- Badge -->
-  <rect x="16" y="16" width="140" height="24" rx="12" fill="#059669" opacity="0.9"/>
-  <text x="86" y="32" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="11" font-weight="bold">FOUND • CAFETERIA</text>
-  <text x="200" y="282" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="11">Transparent Lanyard • RFID Smart ID</text>
+  <rect x="175" y="135" width="50" height="42" rx="6" fill="#cbd5e1"/>
+  <circle cx="200" cy="151" r="9" fill="#64748b"/>
+  <path d="M 183 174 C 183 163, 217 163, 217 174" fill="#64748b"/>
+  <rect x="160" y="186" width="80" height="6" rx="3" fill="#334155"/>
+  <rect x="172" y="198" width="56" height="5" rx="2" fill="#94a3b8"/>
+  <rect x="154" y="146" width="14" height="11" rx="2" fill="#f59e0b"/>
+  <text x="200" y="246" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="11">RFID Smart ID &amp; Lanyard</text>
 </svg>

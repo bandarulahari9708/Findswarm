@@ -315,12 +315,13 @@ export async function hydrateStoreFromSupabase() {
 }
 
 export function getPublicItem(item) {
-  // Never leak raw hidden verification secrets unless already verified/recovered,
-  // while preserving a count for UI transparency.
+  // Never leak raw hidden verification secrets, distinctive marks, or handover PIN
+  // on public feed items unless already verified/recovered.
   const isUnlocked = item.status === 'VERIFIED' || item.status === 'RECOVERED';
   const safeExtracted = item.extracted_attributes
     ? {
         ...item.extracted_attributes,
+        distinctive_marks: isUnlocked ? item.extracted_attributes.distinctive_marks : undefined,
         hidden_quiz_clues: isUnlocked ? item.extracted_attributes.hidden_quiz_clues : undefined,
       }
     : undefined;
@@ -329,7 +330,7 @@ export function getPublicItem(item) {
     extracted_attributes: safeExtracted,
     hidden_clues_count: item.hidden_verification_details?.length || item.extracted_attributes?.hidden_quiz_clues?.length || 0,
     hidden_verification_details: isUnlocked ? item.hidden_verification_details : undefined,
-    handover_pin: isUnlocked ? item.handover_pin : null,
+    handover_pin: null,
   };
 }
 

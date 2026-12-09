@@ -5,7 +5,7 @@ export interface ExtractedAttributes {
   category: string;
   brand_or_model: string;
   primary_colors: string[];
-  distinctive_marks: string[];
+  distinctive_marks?: string[];
   hidden_quiz_clues?: string[];
   summary_tags: string[];
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Terminal, Bot } from 'lucide-react';
+import { Terminal, Bot, Sparkles } from 'lucide-react';
 import type { AgentLogEntry } from '@/types/findswarm';
 
 interface AgentLogFeedProps {
@@ -31,7 +31,8 @@ export default function AgentLogFeed({ logs }: AgentLogFeedProps) {
       </div>
 
       <div className="max-h-[720px] flex-1 space-y-2.5 overflow-y-auto p-3.5">
-        {logs.map((log) => {
+        {logs.map((log, index) => {
+          const isNewest = index === 0;
           const timeStr = new Date(log.timestamp).toLocaleTimeString([], {
             hour: '2-digit',
             minute: '2-digit',
@@ -41,12 +42,22 @@ export default function AgentLogFeed({ logs }: AgentLogFeedProps) {
           return (
             <div
               key={log.id}
-              className="rounded-xl border border-slate-800/80 bg-slate-950/70 p-2.5 transition hover:border-slate-700"
+              className={`rounded-xl border p-2.5 transition ${
+                isNewest
+                  ? 'border-sky-400/60 bg-sky-950/35 ring-1 ring-sky-400/30 shadow-md shadow-sky-950/30'
+                  : 'border-slate-800/80 bg-slate-950/70 hover:border-slate-700'
+              }`}
             >
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-                  <Bot className="h-3 w-3 text-sky-400" />
+                  <Bot className={`h-3 w-3 ${isNewest ? 'text-emerald-400' : 'text-sky-400'}`} />
                   {log.agent}
+                  {isNewest && (
+                    <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      LATEST
+                    </span>
+                  )}
                 </span>
                 <span
                   className={`rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold ${

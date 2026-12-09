@@ -20,7 +20,8 @@ import ReportForm from '@/components/ReportForm';
 import ItemCard from '@/components/ItemCard';
 import MatchVerificationPanel from '@/components/MatchVerificationPanel';
 import AgentLogFeed from '@/components/AgentLogFeed';
-import type { AuthUser, SwarmState } from '@/types/findswarm';
+import VerificationSuccessModal from '@/components/VerificationSuccessModal';
+import type { AgentLogEntry, AuthUser, SwarmState } from '@/types/findswarm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 const TOKEN_STORAGE_KEY = 'findswarm_auth_token';
@@ -41,6 +42,23 @@ export default function FindSwarmDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [matchingItemId, setMatchingItemId] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+  const [verifiedModalMatchId, setVerifiedModalMatchId] = useState<string | null>(null);
+
+  const prependLiveLogs = useCallback((entries: Omit<AgentLogEntry, 'id' | 'timestamp'>[]) => {
+    setState((prev) => {
+      if (!prev) return prev;
+      const now = Date.now();
+      const created: AgentLogEntry[] = entries.map((e, idx) => ({
+        ...e,
+        id: `live-${now}-${idx}-${Math.random().toString(36).slice(2, 6)}`,
+        timestamp: new Date(now + idx).toISOString(),
+      }));
+      return {
+        ...prev,
+        agent_logs: [...created, ...prev.agent_logs].slice(0, 120),
+      };
+    });
+  }, []);
 
   useEffect(() => {
     const token =
@@ -144,6 +162,16 @@ export default function FindSwarmDashboard() {
   const handleRunMatch = async (itemId: string) => {
     setMatchingItemId(itemId);
     setPipelineStage(1);
+    const targetItem = allItems.find((i) => i.id === itemId);
+    prependLiveLogs([
+      {
+        agent: 'Agent 2 — Cross-Modal Matcher',
+        stage: 'SCANNING',
+        level: 'info',
+        itemId,
+        message: `Running 4-agent swarm match on "${targetItem?.title || itemId}" at ${targetItem?.location || 'campus'}...`,
+      },
+    ]);
     try {
       setTimeout(() => setPipelineStage(2), 250);
       const res = await fetch(`${API_BASE}/api/items/match/${itemId}`, {
@@ -170,6 +198,15 @@ export default function FindSwarmDashboard() {
   const handleVerifyAnswers = async (matchId: string, answers: string[]) => {
     setIsVerifying(true);
     setPipelineStage(3);
+    prependLiveLogs([
+      {
+        agent: 'Agent 3 — Ownership Verifier',
+        stage: 'GRADING',
+        level: 'info',
+        matchId,
+        message: `Evaluating claimant's hidden-clue responses for match ${matchId}...`,
+      },
+    ]);
     try {
       const res = await fetch(`${API_BASE}/api/items/verify`, {
         method: 'POST',
@@ -185,6 +222,7 @@ export default function FindSwarmDashboard() {
       }
       if (data.verified) {
         setPipelineStage(4);
+        setVerifiedModalMatchId(matchId);
       }
     } catch (err: unknown) {
       setApiError(err instanceof Error ? err.message : 'Verification error');
@@ -493,6 +531,7 @@ export default function FindSwarmDashboard() {
               challenges={state?.challenges || []}
               onVerifyAnswers={handleVerifyAnswers}
               onConfirmRecover={handleConfirmRecover}
+              onOpenVerifiedModal={(matchId) => setVerifiedModalMatchId(matchId)}
               isVerifying={isVerifying}
             />
           ) : (
@@ -504,6 +543,18 @@ export default function FindSwarmDashboard() {
                     key={item.id}
                     item={item}
                     onRunMatch={handleRunMatch}
+                    onOpenVerifiedPass={(itemId) => {
+                      const matched = state?.matches.find(
+                        (m) =>
+                          (m.foundItemId === itemId || m.lostItemId === itemId) &&
+                          (m.status === 'VERIFIED' || m.status === 'RECOVERED')
+                      );
+                      if (matched) {
+                        setVerifiedModalMatchId(matched.matchId);
+                      } else {
+                        setActiveTab('matches');
+                      }
+                    }}
                     isMatching={matchingItemId === item.id}
                   />
                 ))}
@@ -522,6 +573,22 @@ export default function FindSwarmDashboard() {
           <AgentLogFeed logs={state?.agent_logs || []} />
         </div>
       </div>
+
+      {/* Verification Success Modal revealing private 4-digit PIN & Complete Handover action */}
+      {verifiedModalMatchId && (() => {
+        const modalMatch = state?.matches.find((m) => m.matchId === verifiedModalMatchId);
+        if (!modalMatch) return null;
+        const modalChallenge = state?.challenges.find((c) => c.matchId === verifiedModalMatchId);
+        return (
+          <VerificationSuccessModal
+            match={modalMatch}
+            score={modalChallenge?.score}
+            feedback={modalChallenge?.feedback}
+            onClose={() => setVerifiedModalMatchId(null)}
+            onConfirmRecover={handleConfirmRecover}
+          />
+        );
+      })()}
     </div>
   );
 }

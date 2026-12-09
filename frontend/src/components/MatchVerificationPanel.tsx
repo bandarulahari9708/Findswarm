@@ -20,6 +20,7 @@ interface MatchVerificationPanelProps {
   challenges: VerificationChallenge[];
   onVerifyAnswers: (matchId: string, answers: string[]) => Promise<void>;
   onConfirmRecover: (matchId: string, pin: string) => Promise<{ recovered: boolean; error?: string }>;
+  onOpenVerifiedModal?: (matchId: string) => void;
   isVerifying: boolean;
 }
 
@@ -28,6 +29,7 @@ export default function MatchVerificationPanel({
   challenges,
   onVerifyAnswers,
   onConfirmRecover,
+  onOpenVerifiedModal,
   isVerifying,
 }: MatchVerificationPanelProps) {
   const [answerMap, setAnswerMap] = useState<Record<string, [string, string]>>({});
@@ -295,11 +297,22 @@ export default function MatchVerificationPanel({
                       Agent 4 — Recovery & Handover Coordinator
                     </h4>
                   </div>
-                  {challenge?.score !== null && challenge?.score !== undefined && (
-                    <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                      Verified ({challenge.score}%)
-                    </span>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {challenge?.score !== null && challenge?.score !== undefined && (
+                      <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        Verified ({challenge.score}%)
+                      </span>
+                    )}
+                    {onOpenVerifiedModal && (
+                      <button
+                        type="button"
+                        onClick={() => onOpenVerifiedModal(match.matchId)}
+                        className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-[10px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
+                      >
+                        Open Handover Pass
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -414,7 +427,7 @@ export default function MatchVerificationPanel({
                       className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                     >
                       <CheckCircle2 className="h-4 w-4" />
-                      Confirm Desk Handover
+                      Complete Handover (Mark Recovered)
                     </button>
                     {pinErrors[match.matchId] && (
                       <span className="text-xs text-rose-400">{pinErrors[match.matchId]}</span>

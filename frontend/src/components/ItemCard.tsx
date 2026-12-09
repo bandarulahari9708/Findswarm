@@ -1,23 +1,37 @@
 'use client';
 
 import React from 'react';
-import { MapPin, Clock, Sparkles, Lock, KeyRound, CheckCircle2, ScanSearch } from 'lucide-react';
+import {
+  MapPin,
+  Clock,
+  Sparkles,
+  Lock,
+  ShieldCheck,
+  CheckCircle2,
+  ScanSearch,
+} from 'lucide-react';
 import type { CampusItem } from '@/types/findswarm';
 
 interface ItemCardProps {
   item: CampusItem;
   onRunMatch: (itemId: string) => void;
+  onOpenVerifiedPass?: (itemId: string) => void;
   isMatching: boolean;
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  OPEN: 'border-slate-600/60 bg-slate-800/80 text-slate-300',
+  OPEN: 'border-slate-600/60 bg-slate-800/85 text-slate-300',
   MATCH_FOUND: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
   VERIFIED: 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300',
   RECOVERED: 'border-sky-500/40 bg-sky-500/15 text-sky-300',
 };
 
-export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps) {
+export default function ItemCard({
+  item,
+  onRunMatch,
+  onOpenVerifiedPass,
+  isMatching,
+}: ItemCardProps) {
   const formattedTime = new Date(item.timestamp).toLocaleString([], {
     month: 'short',
     day: 'numeric',
@@ -25,20 +39,31 @@ export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps
     minute: '2-digit',
   });
 
+  const isUnlocked = item.status === 'VERIFIED' || item.status === 'RECOVERED';
+  const revealedClues = isUnlocked
+    ? [
+        ...(item.extracted_attributes?.distinctive_marks || []),
+        ...(item.extracted_attributes?.hidden_quiz_clues || []),
+      ].slice(0, 3)
+    : [];
+
   return (
     <div className="group flex flex-col overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/75 transition hover:border-sky-500/40">
-      <div className="relative h-44 w-full overflow-hidden bg-slate-950">
+      {/* Thumbnail Box with pb-8 so bottom Anti-Fraud Clues pill never clips artwork text */}
+      <div className="relative h-48 w-full overflow-hidden bg-slate-950 pb-8">
         <img
           src={item.imageUrl}
           alt={item.title}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+          className="h-full w-full object-contain transition duration-300 group-hover:scale-[1.03]"
         />
-        <div className="absolute left-2.5 top-2.5 flex items-center gap-1.5">
+
+        {/* Single flex items-center gap-2 top-left container for type & status badges */}
+        <div className="absolute left-2.5 top-2.5 flex items-center gap-2">
           <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
+            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow ${
               item.type === 'FOUND'
-                ? 'bg-emerald-600/90 text-white'
-                : 'bg-rose-600/90 text-white'
+                ? 'bg-emerald-600/95 text-white'
+                : 'bg-rose-600/95 text-white'
             }`}
           >
             {item.type}
@@ -53,7 +78,7 @@ export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps
         </div>
 
         {item.hidden_clues_count > 0 && (
-          <div className="absolute bottom-2 right-2 flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/85 px-2 py-0.5 text-[10px] text-amber-300 backdrop-blur">
+          <div className="absolute bottom-2 right-2.5 flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-900/95 px-2.5 py-0.5 text-[10px] font-medium text-amber-300 shadow">
             <Lock className="h-3 w-3" />
             {item.hidden_clues_count} Anti-Fraud Clues
           </div>
@@ -67,14 +92,15 @@ export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps
             {item.description}
           </p>
 
-          <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-slate-400">
+          {/* Single consistent location from item.location + timestamp */}
+          <div className="mt-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
             <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3 text-sky-400" />
-              {item.location}
+              <MapPin className="h-3 w-3 shrink-0 text-sky-400" />
+              <span>{item.location}</span>
             </span>
             <span className="flex items-center gap-1">
-              <Clock className="h-3 w-3 text-slate-500" />
-              {formattedTime}
+              <Clock className="h-3 w-3 shrink-0 text-slate-500" />
+              <span>{formattedTime}</span>
             </span>
           </div>
 
@@ -96,14 +122,21 @@ export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps
                     {c}
                   </span>
                 ))}
-                {item.extracted_attributes.distinctive_marks?.slice(0, 2).map((mark) => (
-                  <span
-                    key={mark}
-                    className="max-w-full truncate rounded-md border border-sky-500/20 bg-sky-500/10 px-1.5 py-0.5 text-[10px] text-sky-300"
-                  >
-                    {mark}
+
+                {isUnlocked ? (
+                  revealedClues.map((clue) => (
+                    <span
+                      key={clue}
+                      className="max-w-full truncate rounded-md border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] text-emerald-300"
+                    >
+                      {clue}
+                    </span>
+                  ))
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-300">
+                    🔒 Hidden until ownership quiz passed
                   </span>
-                ))}
+                )}
               </div>
             </div>
           )}
@@ -115,14 +148,15 @@ export default function ItemCard({ item, onRunMatch, isMatching }: ItemCardProps
               <CheckCircle2 className="h-4 w-4" />
               Handover Completed
             </div>
-          ) : item.status === 'VERIFIED' && item.handover_pin ? (
-            <div className="flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
-              <span className="flex items-center gap-1.5 font-semibold">
-                <KeyRound className="h-3.5 w-3.5" />
-                PIN: <span className="font-mono text-sm tracking-widest">{item.handover_pin}</span>
-              </span>
-              <span className="truncate text-[10px] text-emerald-200/80">Ready for Pickup</span>
-            </div>
+          ) : item.status === 'VERIFIED' ? (
+            <button
+              type="button"
+              onClick={() => onOpenVerifiedPass?.(item.id)}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Verified • Locker Pass Issued
+            </button>
           ) : (
             <button
               type="button"
