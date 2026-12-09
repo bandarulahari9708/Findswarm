@@ -10,7 +10,13 @@ import {
   ShieldCheck,
   PackageCheck,
   AlertCircle,
+  LogOut,
+  UserCheck,
+  Loader2,
 } from 'lucide-react';
+import type { User } from '@supabase/supabase-js';
+import { getSupabaseBrowserClient } from '@/lib/supabase';
+import AuthPortal from '@/components/AuthPortal';
 import AgentPipelineBar from '@/components/AgentPipelineBar';
 import ReportForm from '@/components/ReportForm';
 import ItemCard from '@/components/ItemCard';
@@ -24,6 +30,10 @@ type FilterType = 'ALL' | 'FOUND' | 'LOST' | 'MATCH_FOUND' | 'VERIFIED' | 'RECOV
 type ActiveTab = 'feed' | 'matches' | 'report';
 
 export default function FindSwarmDashboard() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [demoGuest, setDemoGuest] = useState(false);
+
   const [state, setState] = useState<SwarmState | null>(null);
   const [loading, setLoading] = useState(true);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -33,6 +43,37 @@ export default function FindSwarmDashboard() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [matchingItemId, setMatchingItemId] = useState<string | null>(null);
   const [isVerifying, setIsVerifying] = useState(false);
+
+  useEffect(() => {
+    const supabase = getSupabaseBrowserClient();
+    if (!supabase) {
+      setAuthChecking(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data }) => {
+      setUser(data.session?.user ?? null);
+      setAuthChecking(false);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setAuthChecking(false);
+    });
+
+    return () => {
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleSignOut = async () => {
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.signOut();
+    }
+    setDemoGuest(false);
+    setUser(null);
+  };
 
   const fetchState = useCallback(async () => {
     try {
@@ -201,6 +242,21 @@ export default function FindSwarmDashboard() {
     [allItems]
   );
 
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <div className="flex items-center gap-2.5 rounded-2xl border border-slate-800 bg-slate-900/80 px-5 py-3 text-xs font-medium text-slate-300">
+          <Loader2 className="h-4 w-4 animate-spin text-sky-400" />
+          Initializing FindSwarm AI session...
+        </div>
+      </div>
+    );
+  }
+
+  if (!user && !demoGuest) {
+    return <AuthPortal onDemoGuestEnter={() => setDemoGuest(true)} />;
+  }
+
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
       {/* Top Bar */}
@@ -259,6 +315,22 @@ export default function FindSwarmDashboard() {
             <RotateCcw className="h-3.5 w-3.5" />
             Reset Demo
           </button>
+
+          <div className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-200">
+            <UserCheck className="h-3.5 w-3.5 text-sky-400" />
+            <span className="max-w-[160px] truncate">
+              {user?.user_metadata?.full_name || user?.email || 'Demo Guest'}
+            </span>
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="ml-1 flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:bg-rose-500/20 hover:text-rose-300"
+              title="Sign Out"
+            >
+              <LogOut className="h-3 w-3" />
+              Sign Out
+            </button>
+          </div>
         </div>
       </header>
 
@@ -404,6 +476,7 @@ export default function FindSwarmDashboard() {
               campusLocations={state?.campusLocations || []}
               onSubmitReport={handleSubmitReport}
               isSubmitting={isSubmitting}
+              defaultEmail={user?.email || ''}
             />
           ) : activeTab === 'matches' ? (
             <MatchVerificationPanel

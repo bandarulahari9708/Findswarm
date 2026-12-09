@@ -8,18 +8,20 @@ interface ReportFormProps {
   campusLocations: string[];
   onSubmitReport: (formData: FormData) => Promise<void>;
   isSubmitting: boolean;
+  defaultEmail?: string;
 }
 
 export default function ReportForm({
   campusLocations,
   onSubmitReport,
   isSubmitting,
+  defaultEmail = '',
 }: ReportFormProps) {
   const [type, setType] = useState<ItemType>('LOST');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState(campusLocations[0] || 'Central Library 2nd Floor');
-  const [contactEmail, setContactEmail] = useState('');
+  const [contactEmail, setContactEmail] = useState(defaultEmail);
   const [hiddenClue, setHiddenClue] = useState('');
   const [timestamp, setTimestamp] = useState(() => {
     const now = new Date();
