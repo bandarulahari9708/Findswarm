@@ -260,13 +260,13 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
         </div>
 
         {/* Right Form Panel */}
-        <div className="p-7 md:col-span-7">
+        <div className="p-5 sm:p-7 md:col-span-7">
           {/* Mode Switcher Tabs */}
-          <div className="mb-6 grid grid-cols-3 gap-1.5 rounded-xl border border-slate-800 bg-slate-950/80 p-1">
+          <div className="mb-6 grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-950/80 p-1">
             <button
               type="button"
               onClick={() => switchMode('login')}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-1 py-2 text-[11px] font-semibold transition sm:text-xs ${
                 mode === 'login'
                   ? 'bg-sky-500 text-slate-950 shadow'
                   : 'text-slate-400 hover:text-slate-200'
@@ -277,7 +277,7 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
             <button
               type="button"
               onClick={() => switchMode('signup')}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-1 py-2 text-[11px] font-semibold transition sm:text-xs ${
                 mode === 'signup'
                   ? 'bg-sky-500 text-slate-950 shadow'
                   : 'text-slate-400 hover:text-slate-200'
@@ -288,7 +288,7 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
             <button
               type="button"
               onClick={() => switchMode('forgot')}
-              className={`rounded-lg py-2 text-xs font-semibold transition ${
+              className={`rounded-lg px-1 py-2 text-[11px] font-semibold transition sm:text-xs ${
                 mode === 'forgot'
                   ? 'bg-sky-500 text-slate-950 shadow'
                   : 'text-slate-400 hover:text-slate-200'

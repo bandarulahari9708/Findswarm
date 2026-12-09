@@ -48,12 +48,12 @@ export default function AgentLogFeed({ logs }: AgentLogFeedProps) {
                   : 'border-slate-800/80 bg-slate-950/70 hover:border-slate-700'
               }`}
             >
-              <div className="mb-1 flex items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-200">
-                  <Bot className={`h-3 w-3 ${isNewest ? 'text-emerald-400' : 'text-sky-400'}`} />
-                  {log.agent}
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-1.5">
+                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-slate-200">
+                  <Bot className={`h-3 w-3 shrink-0 ${isNewest ? 'text-emerald-400' : 'text-sky-400'}`} />
+                  <span className="truncate">{log.agent}</span>
                   {isNewest && (
-                    <span className="inline-flex items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">
+                    <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-sky-500/20 px-1.5 py-0.5 font-mono text-[9px] font-bold text-sky-300">
                       <Sparkles className="h-2.5 w-2.5" />
                       LATEST
                     </span>
