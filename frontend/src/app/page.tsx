@@ -362,6 +362,22 @@ export default function FindSwarmDashboard() {
     });
   }, [allItems, filter, searchQuery]);
 
+  const handleWorkspaceTabKeyDown = (e: React.KeyboardEvent, current: ActiveTab) => {
+    const order: ActiveTab[] = ['feed', 'matches', 'report'];
+    const idx = order.indexOf(current);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = order[(idx + 1) % order.length];
+      setActiveTab(next);
+      document.getElementById(`workspace-tab-${next}`)?.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = order[(idx - 1 + order.length) % order.length];
+      setActiveTab(prev);
+      document.getElementById(`workspace-tab-${prev}`)?.focus();
+    }
+  };
+
   if (authChecking) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -379,6 +395,12 @@ export default function FindSwarmDashboard() {
 
   return (
     <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-sky-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-950"
+      >
+        Skip to main content
+      </a>
       {/* Top Bar */}
       <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-700/80 bg-slate-900/85 px-4 py-4 backdrop-blur-md sm:px-5">
         <div className="flex items-center gap-3.5">
@@ -522,7 +544,7 @@ export default function FindSwarmDashboard() {
         </div>
       )}
 
-      <main>
+      <main id="main-content" tabIndex={-1}>
         {/* KPI Row — Driven by unified selectDashboardMetrics selector */}
         <section aria-labelledby="kpi-summary-heading" className="mb-4">
           <h2 id="kpi-summary-heading" className="sr-only">
@@ -597,9 +619,13 @@ export default function FindSwarmDashboard() {
             >
               <div role="tablist" aria-label="Workspace views" className="flex flex-wrap gap-1.5">
                 <button
+                  id="workspace-tab-feed"
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'feed'}
+                  aria-controls="workspace-tabpanel"
+                  tabIndex={activeTab === 'feed' ? 0 : -1}
+                  onKeyDown={(e) => handleWorkspaceTabKeyDown(e, 'feed')}
                   onClick={() => setActiveTab('feed')}
                   className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     activeTab === 'feed'
@@ -610,9 +636,13 @@ export default function FindSwarmDashboard() {
                   Campus Feed ({metrics.totalItems})
                 </button>
                 <button
+                  id="workspace-tab-matches"
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'matches'}
+                  aria-controls="workspace-tabpanel"
+                  tabIndex={activeTab === 'matches' ? 0 : -1}
+                  onKeyDown={(e) => handleWorkspaceTabKeyDown(e, 'matches')}
                   onClick={() => setActiveTab('matches')}
                   className={`flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     activeTab === 'matches'
@@ -636,9 +666,13 @@ export default function FindSwarmDashboard() {
                   )}
                 </button>
                 <button
+                  id="workspace-tab-report"
                   type="button"
                   role="tab"
                   aria-selected={activeTab === 'report'}
+                  aria-controls="workspace-tabpanel"
+                  tabIndex={activeTab === 'report' ? 0 : -1}
+                  onKeyDown={(e) => handleWorkspaceTabKeyDown(e, 'report')}
                   onClick={() => setActiveTab('report')}
                   className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                     activeTab === 'report'
@@ -674,6 +708,11 @@ export default function FindSwarmDashboard() {
             </nav>
 
           {/* Tab Content */}
+          <div
+            id="workspace-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`workspace-tab-${activeTab}`}
+          >
           {loading ? (
             <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-12 text-center text-sm text-slate-400">
               Booting FindSwarm AI campus detective...
@@ -733,6 +772,10 @@ export default function FindSwarmDashboard() {
                 )}
               </div>
 
+                <p role="status" aria-live="polite" className="sr-only">
+                  Showing {filteredItems.length} of {allItems.length} campus items
+                </p>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredItems.map((item) => (
                   <ItemCard
@@ -762,6 +805,7 @@ export default function FindSwarmDashboard() {
               )}
             </section>
           )}
+          </div>
           </div>
 
           {/* Right Sidebar: Live Agent Logs */}

@@ -35,14 +35,21 @@ const COLOR_WORDS = [
   'green', 'purple', 'pink', 'brown', 'gold', 'copper', 'transparent', 'clear',
 ];
 
+function matchesKeyword(text, kw) {
+  const escaped = kw.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&');
+  return new RegExp(`\\b${escaped}\\b`, 'i').test(text);
+}
+
 function extractFallbackAttributes(item) {
   const text = `${item.title} ${item.description}`.toLowerCase();
 
   let category = 'Personal Item';
+  let bestScore = 0;
   for (const rule of CATEGORY_RULES) {
-    if (rule.keywords.some((kw) => text.includes(kw))) {
+    const score = rule.keywords.reduce((acc, kw) => acc + (matchesKeyword(text, kw) ? 1 : 0), 0);
+    if (score > bestScore) {
+      bestScore = score;
       category = rule.category;
-      break;
     }
   }
 

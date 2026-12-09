@@ -83,6 +83,22 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
     setSuccessMsg(null);
   };
 
+  const handleTabKeyDown = (e: React.KeyboardEvent, current: AuthMode) => {
+    const order: AuthMode[] = ['login', 'signup', 'forgot'];
+    const idx = order.indexOf(current);
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = order[(idx + 1) % order.length];
+      switchMode(next);
+      document.getElementById(`auth-tab-${next}`)?.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = order[(idx - 1 + order.length) % order.length];
+      switchMode(prev);
+      document.getElementById(`auth-tab-${prev}`)?.focus();
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
@@ -203,7 +219,13 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-3 py-8 sm:px-4 sm:py-10">
+    <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center px-3 py-8 sm:px-4 sm:py-10">
+      <a
+        href="#auth-panel"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-sky-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-slate-950"
+      >
+        Skip to sign in form
+      </a>
       <div className="grid w-full max-w-4xl grid-cols-1 overflow-hidden rounded-3xl border border-slate-700/80 bg-slate-900/90 shadow-2xl shadow-sky-950/30 backdrop-blur-xl md:grid-cols-12">
         {/* Left Branding Panel */}
         <section
@@ -261,16 +283,20 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
         </section>
 
         {/* Right Form Panel */}
-        <section aria-label="Account authentication" className="p-5 sm:p-7 md:col-span-7">
+        <section id="auth-panel" aria-label="Account authentication" className="p-5 sm:p-7 md:col-span-7">
           <div
             role="tablist"
             aria-label="Authentication modes"
             className="mb-6 grid grid-cols-3 gap-1 rounded-xl border border-slate-700 bg-slate-950/90 p-1"
           >
             <button
+              id="auth-tab-login"
               type="button"
               role="tab"
               aria-selected={mode === 'login'}
+              aria-controls="auth-tabpanel"
+              tabIndex={mode === 'login' ? 0 : -1}
+              onKeyDown={(e) => handleTabKeyDown(e, 'login')}
               onClick={() => switchMode('login')}
               className={`min-h-[40px] rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
                 mode === 'login'
@@ -281,9 +307,13 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
               Login
             </button>
             <button
+              id="auth-tab-signup"
               type="button"
               role="tab"
               aria-selected={mode === 'signup'}
+              aria-controls="auth-tabpanel"
+              tabIndex={mode === 'signup' ? 0 : -1}
+              onKeyDown={(e) => handleTabKeyDown(e, 'signup')}
               onClick={() => switchMode('signup')}
               className={`min-h-[40px] rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
                 mode === 'signup'
@@ -294,9 +324,13 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
               Create Account
             </button>
             <button
+              id="auth-tab-forgot"
               type="button"
               role="tab"
               aria-selected={mode === 'forgot'}
+              aria-controls="auth-tabpanel"
+              tabIndex={mode === 'forgot' ? 0 : -1}
+              onKeyDown={(e) => handleTabKeyDown(e, 'forgot')}
               onClick={() => switchMode('forgot')}
               className={`min-h-[40px] rounded-lg px-2 py-2 text-xs font-semibold transition sm:text-sm ${
                 mode === 'forgot'
@@ -308,6 +342,11 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
             </button>
           </div>
 
+          <div
+            id="auth-tabpanel"
+            role="tabpanel"
+            aria-labelledby={`auth-tab-${mode}`}
+          >
           <div className="mb-5">
             <h2 className="text-xl font-bold text-white">
               {mode === 'login'
@@ -563,6 +602,7 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                 </button>
               </>
             )}
+          </div>
           </div>
         </section>
       </div>
