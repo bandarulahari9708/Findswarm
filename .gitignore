@@ -5,6 +5,8 @@ node_modules/
 # Next.js build & caches
 frontend/.next/
 frontend/out/
+.vercel
+**/.vercel
 
 # Environment & secrets
 .env

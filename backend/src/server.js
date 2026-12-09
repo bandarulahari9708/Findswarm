@@ -34,7 +34,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const uploadsDir = path.resolve(__dirname, '../uploads');
 
-if (!fs.existsSync(uploadsDir)) {
+if (!process.env.VERCEL && !fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
@@ -44,6 +44,47 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use('/uploads', express.static(uploadsDir));
+
+let hydrationPromise = null;
+async function ensureHydrated() {
+  if (!hydrationPromise) {
+    hydrationPromise = hydrateStoreFromSupabase().catch((err) => {
+      console.warn('Hydration warning:', err?.message || err);
+    });
+  }
+  await hydrationPromise;
+}
+
+app.use(async (req, _res, next) => {
+  if (req.path.startsWith('/api')) {
+    await ensureHydrated();
+  }
+  next();
+});
+
+function getRequestBaseUrl(req) {
+  const proto = req.headers['x-forwarded-proto']?.split(',')[0] || req.protocol || 'http';
+  const host = req.headers['x-forwarded-host']?.split(',')[0] || req.get('host');
+  return `${proto}://${host}`;
+}
+
+function rewriteUploadUrl(url, baseUrl) {
+  if (!url || !baseUrl) return url;
+  return url.replace(/^http:\/\/localhost:5000\/uploads\//, `${baseUrl}/uploads/`);
+}
+
+function withResolvedUrls(state, baseUrl) {
+  return {
+    ...state,
+    lostItems: state.lostItems.map((i) => ({ ...i, imageUrl: rewriteUploadUrl(i.imageUrl, baseUrl) })),
+    foundItems: state.foundItems.map((i) => ({ ...i, imageUrl: rewriteUploadUrl(i.imageUrl, baseUrl) })),
+    matches: state.matches.map((m) => ({
+      ...m,
+      lostImageUrl: rewriteUploadUrl(m.lostImageUrl, baseUrl),
+      foundImageUrl: rewriteUploadUrl(m.foundImageUrl, baseUrl),
+    })),
+  };
+}
 
 // Store uploaded file in memory first so we can both save to /backend/uploads AND pass Base64 to Gemini
 const upload = multer({
@@ -86,8 +127,8 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-app.get('/api/state', (_req, res) => {
-  res.json(getPublicState());
+app.get('/api/state', (req, res) => {
+  res.json(withResolvedUrls(getPublicState(), getRequestBaseUrl(req)));
 });
 
 /**
@@ -113,19 +154,25 @@ app.post('/api/items/submit', upload.single('image'), async (req, res) => {
     const prefix = type === 'FOUND' ? 'found' : 'lost';
     const itemId = `${prefix}-${Date.now().toString(36)}`;
 
-    let filename;
+    const baseUrl = getRequestBaseUrl(req);
     let imageBuffer = null;
     let mimeType = null;
+    let imageUrl;
 
     if (req.file && req.file.buffer) {
-      filename = saveUploadedFile(req.file, itemId);
       imageBuffer = req.file.buffer;
-      mimeType = req.file.mimetype;
+      mimeType = req.file.mimetype || 'image/png';
+      if (process.env.VERCEL) {
+        imageUrl = `data:${mimeType};base64,${imageBuffer.toString('base64')}`;
+      } else {
+        const filename = saveUploadedFile(req.file, itemId);
+        imageUrl = `${baseUrl}/uploads/${filename}`;
+      }
     } else {
-      filename = pickDefaultThumbnail(type, title, description);
+      const filename = pickDefaultThumbnail(type, title, description);
+      imageUrl = `${baseUrl}/uploads/${filename}`;
     }
 
-    const baseUrl = `${req.protocol}://${req.get('host')}`;
     const newItem = {
       id: itemId,
       type,
@@ -134,7 +181,7 @@ app.post('/api/items/submit', upload.single('image'), async (req, res) => {
       location,
       timestamp,
       contactEmail,
-      imageUrl: `${baseUrl}/uploads/${filename}`,
+      imageUrl,
       status: 'OPEN',
       handover_status: null,
       handover_pin: null,
@@ -270,7 +317,7 @@ app.post('/api/items/match/:itemId', async (req, res) => {
       item: getPublicItem(item),
       matches,
       verificationChallenge,
-      state: getPublicState(),
+      state: withResolvedUrls(getPublicState(), getRequestBaseUrl(req)),
     });
   } catch (err) {
     console.error('Match trigger error:', err);
@@ -345,7 +392,7 @@ app.post('/api/items/verify', async (req, res) => {
       feedback: evalResult.feedback,
       recovery,
       challenge: getPublicChallenge(challenge),
-      state: getPublicState(),
+      state: withResolvedUrls(getPublicState(), getRequestBaseUrl(req)),
     });
   } catch (err) {
     console.error('Verify error:', err);
@@ -372,31 +419,34 @@ app.post('/api/items/recover', async (req, res) => {
   const result = confirmHandover({ foundItem, lostItem, match, pin, appendLog });
 
   if (!result.recovered) {
-    return res.status(400).json({ ...result, state: getPublicState() });
+    return res.status(400).json({ ...result, state: withResolvedUrls(getPublicState(), getRequestBaseUrl(req)) });
   }
 
   await syncItemToSupabase(foundItem);
   if (lostItem) await syncItemToSupabase(lostItem);
   if (match) await syncMatchesToSupabase([match]);
 
-  return res.json({ ...result, state: getPublicState() });
+  return res.json({ ...result, state: withResolvedUrls(getPublicState(), getRequestBaseUrl(req)) });
 });
 
 /**
  * POST /api/demo/reset
  * Resets store to clean initial seeded state for live demos.
  */
-app.post('/api/demo/reset', async (_req, res) => {
+app.post('/api/demo/reset', async (req, res) => {
   const state = await resetDemoStore();
-  res.json({ ok: true, state });
+  res.json({ ok: true, state: withResolvedUrls(state, getRequestBaseUrl(req)) });
 });
 
-await hydrateStoreFromSupabase();
+if (!process.env.VERCEL) {
+  await ensureHydrated();
+  app.listen(PORT, () => {
+    const sb = getSupabaseConfig();
+    console.log(`FindSwarm AI Backend listening on http://localhost:${PORT}`);
+    if (sb.configured) {
+      console.log(`Supabase linked: ${sb.url} (synced=${isSupabaseSynced()})`);
+    }
+  });
+}
 
-app.listen(PORT, () => {
-  const sb = getSupabaseConfig();
-  console.log(`FindSwarm AI Backend listening on http://localhost:${PORT}`);
-  if (sb.configured) {
-    console.log(`Supabase linked: ${sb.url} (synced=${isSupabaseSynced()})`);
-  }
-});
+export default app;
