@@ -13,6 +13,11 @@ import {
   LogOut,
   UserCheck,
   Loader2,
+  X,
+  RefreshCw,
+  Wrench,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import AuthPortal from '@/components/AuthPortal';
 import AgentPipelineBar from '@/components/AgentPipelineBar';
@@ -21,6 +26,7 @@ import ItemCard from '@/components/ItemCard';
 import MatchVerificationPanel from '@/components/MatchVerificationPanel';
 import AgentLogFeed from '@/components/AgentLogFeed';
 import VerificationSuccessModal from '@/components/VerificationSuccessModal';
+import { selectDashboardMetrics } from '@/lib/metricsSelector';
 import type { AgentLogEntry, AuthUser, SwarmState } from '@/types/findswarm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
@@ -29,13 +35,22 @@ const TOKEN_STORAGE_KEY = 'findswarm_auth_token';
 type FilterType = 'ALL' | 'FOUND' | 'LOST' | 'MATCH_FOUND' | 'VERIFIED' | 'RECOVERED';
 type ActiveTab = 'feed' | 'matches' | 'report';
 
+interface SwarmErrorState {
+  agentStep: string;
+  stageIndex: number | null;
+  message: string;
+  retryLabel?: string;
+  onRetry?: () => void;
+}
+
 export default function FindSwarmDashboard() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
   const [state, setState] = useState<SwarmState | null>(null);
   const [loading, setLoading] = useState(true);
-  const [apiError, setApiError] = useState<string | null>(null);
+  const [swarmError, setSwarmError] = useState<SwarmErrorState | null>(null);
+  const [showDevDrawer, setShowDevDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('feed');
   const [filter, setFilter] = useState<FilterType>('ALL');
   const [pipelineStage, setPipelineStage] = useState(0);
@@ -108,11 +123,15 @@ export default function FindSwarmDashboard() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data: SwarmState = await res.json();
       setState(data);
-      setApiError(null);
-    } catch (err) {
-      setApiError(
-        'Cannot reach FindSwarm Backend on http://localhost:5000. Ensure backend server is running.'
-      );
+      setSwarmError(null);
+    } catch {
+      setSwarmError({
+        agentStep: 'Swarm State Sync',
+        stageIndex: null,
+        message: 'Unable to reach the FindSwarm API service to refresh campus items.',
+        retryLabel: 'Retry Sync',
+        onRetry: () => void fetchState(),
+      });
     } finally {
       setLoading(false);
     }
@@ -124,6 +143,7 @@ export default function FindSwarmDashboard() {
 
   const handleSubmitReport = async (formData: FormData) => {
     setIsSubmitting(true);
+    setSwarmError(null);
     setPipelineStage(1);
     try {
       const stageTimer1 = setTimeout(() => setPipelineStage(2), 350);
@@ -139,7 +159,7 @@ export default function FindSwarmDashboard() {
 
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
-        throw new Error(errBody.error || 'Failed to submit item');
+        throw new Error(errBody.error || 'Failed to submit item report.');
       }
 
       const data = await res.json();
@@ -153,7 +173,13 @@ export default function FindSwarmDashboard() {
         setActiveTab('feed');
       }
     } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : 'Submission error');
+      setSwarmError({
+        agentStep: 'Agent 1 — Vision & Metadata',
+        stageIndex: 1,
+        message: err instanceof Error ? err.message : 'Report submission failed.',
+        retryLabel: 'Retry Submit',
+        onRetry: () => void handleSubmitReport(formData),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -161,6 +187,7 @@ export default function FindSwarmDashboard() {
 
   const handleRunMatch = async (itemId: string) => {
     setMatchingItemId(itemId);
+    setSwarmError(null);
     setPipelineStage(1);
     const targetItem = allItems.find((i) => i.id === itemId);
     prependLiveLogs([
@@ -177,7 +204,10 @@ export default function FindSwarmDashboard() {
       const res = await fetch(`${API_BASE}/api/items/match/${itemId}`, {
         method: 'POST',
       });
-      if (!res.ok) throw new Error('Match execution failed');
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.error || `Matcher service returned HTTP ${res.status}.`);
+      }
       const data = await res.json();
       if (data.state) {
         setState(data.state);
@@ -189,7 +219,13 @@ export default function FindSwarmDashboard() {
         setActiveTab('matches');
       }
     } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : 'Match failed');
+      setSwarmError({
+        agentStep: 'Agent 2 — Cross-Modal Matcher',
+        stageIndex: 2,
+        message: err instanceof Error ? err.message : 'Failed to run swarm matcher.',
+        retryLabel: 'Retry Match Scan',
+        onRetry: () => void handleRunMatch(itemId),
+      });
     } finally {
       setMatchingItemId(null);
     }
@@ -197,6 +233,7 @@ export default function FindSwarmDashboard() {
 
   const handleVerifyAnswers = async (matchId: string, answers: string[]) => {
     setIsVerifying(true);
+    setSwarmError(null);
     setPipelineStage(3);
     prependLiveLogs([
       {
@@ -213,7 +250,12 @@ export default function FindSwarmDashboard() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ matchId, answers }),
       });
-      if (!res.ok) throw new Error('Verification call failed');
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(
+          errBody.error || `Verification service failed (HTTP ${res.status}). Check your connection and retry.`
+        );
+      }
       const data = await res.json();
       if (data.state) {
         setState(data.state);
@@ -225,7 +267,16 @@ export default function FindSwarmDashboard() {
         setVerifiedModalMatchId(matchId);
       }
     } catch (err: unknown) {
-      setApiError(err instanceof Error ? err.message : 'Verification error');
+      setSwarmError({
+        agentStep: 'Agent 3 — Ownership Verifier',
+        stageIndex: 3,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Agent 3 could not grade your verification answers right now.',
+        retryLabel: 'Retry Verification',
+        onRetry: () => void handleVerifyAnswers(matchId, answers),
+      });
     } finally {
       setIsVerifying(false);
     }
@@ -252,8 +303,10 @@ export default function FindSwarmDashboard() {
   };
 
   const handleResetDemo = async () => {
+    setSwarmError(null);
     try {
       const res = await fetch(`${API_BASE}/api/demo/reset`, { method: 'POST' });
+      if (!res.ok) throw new Error(`Reset failed (HTTP ${res.status}).`);
       const data = await res.json();
       if (data.state) {
         setState(data.state);
@@ -262,9 +315,17 @@ export default function FindSwarmDashboard() {
       setActiveTab('feed');
       setFilter('ALL');
     } catch {
-      setApiError('Failed to reset demo state.');
+      setSwarmError({
+        agentStep: 'Demo Reset',
+        stageIndex: null,
+        message: 'Failed to reset the demo dataset.',
+        retryLabel: 'Retry Reset',
+        onRetry: () => void handleResetDemo(),
+      });
     }
   };
+
+  const metrics = useMemo(() => selectDashboardMetrics(state), [state]);
 
   const allItems = useMemo(() => {
     if (!state) return [];
@@ -278,16 +339,6 @@ export default function FindSwarmDashboard() {
     }
     return allItems.filter((i) => i.status === filter);
   }, [allItems, filter]);
-
-  const highConfidenceMatches = useMemo(
-    () => (state?.matches || []).filter((m) => m.confidence_score > 65).length,
-    [state]
-  );
-
-  const verifiedCount = useMemo(
-    () => allItems.filter((i) => i.status === 'VERIFIED' || i.status === 'RECOVERED').length,
-    [allItems]
-  );
 
   if (authChecking) {
     return (
@@ -336,31 +387,26 @@ export default function FindSwarmDashboard() {
             }`}
           >
             <Database className="h-3.5 w-3.5" />
-            {state?.supabase?.configured
-              ? `Supabase ${state.supabase.synced ? 'Synced' : 'Linked'} (${state.supabase.projectRef})`
-              : 'In-Memory Store'}
+            {state?.supabase?.synced ? 'Synced' : 'Connecting'}
           </div>
 
-          <div
-            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
-              state?.geminiEnabled
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
-            }`}
-          >
+          <div className="flex items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
             <Cpu className="h-3.5 w-3.5" />
-            {state?.geminiEnabled
-              ? 'Gemini 2.5 Flash Live'
-              : 'Hybrid Offline Resilience Mode'}
+            AI Detective Active
           </div>
 
           <button
             type="button"
-            onClick={handleResetDemo}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+            onClick={() => setShowDevDrawer((prev) => !prev)}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Demo
+            <Wrench className="h-3.5 w-3.5" />
+            Developer
+            {showDevDrawer ? (
+              <ChevronUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5" />
+            )}
           </button>
 
           <div className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-200">
@@ -381,23 +427,85 @@ export default function FindSwarmDashboard() {
         </div>
       </header>
 
-      {apiError && (
-        <div className="mb-4 flex items-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-200">
-          <AlertCircle className="h-4 w-4 shrink-0 text-rose-400" />
-          <span>{apiError}</span>
+      {/* Collapsible Developer Drawer for Internal Metadata & Demo Reset */}
+      {showDevDrawer && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-xs text-slate-300">
+          <div className="flex flex-wrap items-center gap-4">
+            <span>
+              <strong className="text-slate-400">Database Ref:</strong>{' '}
+              <code className="font-mono text-sky-300">
+                {state?.supabase?.projectRef || 'local-memory'}
+              </code>
+            </span>
+            <span>
+              <strong className="text-slate-400">Sync State:</strong>{' '}
+              <code className="font-mono text-emerald-300">
+                {state?.supabase?.synced ? 'supabase-synced' : 'memory-only'}
+              </code>
+            </span>
+            <span>
+              <strong className="text-slate-400">AI Engine:</strong>{' '}
+              <code className="font-mono text-amber-300">
+                {state?.geminiEnabled ? 'gemini-2.5-flash' : 'hybrid-fallback'}
+              </code>
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleResetDemo}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            Reset Demo Dataset
+          </button>
         </div>
       )}
 
-      {/* KPI Row */}
+      {/* Actionable Agent Error Banner */}
+      {swarmError && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/45 bg-rose-950/40 px-4 py-3 text-xs text-rose-100">
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <div>
+              <p className="font-semibold text-rose-200">
+                {swarmError.agentStep} failed
+              </p>
+              <p className="mt-0.5 text-rose-200/85">{swarmError.message}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            {swarmError.onRetry && (
+              <button
+                type="button"
+                onClick={swarmError.onRetry}
+                className="flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/30"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {swarmError.retryLabel || 'Retry'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setSwarmError(null)}
+              className="rounded-lg p-1 text-rose-300 hover:bg-rose-500/20 hover:text-white"
+              aria-label="Dismiss error"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* KPI Row — Driven by unified selectDashboardMetrics selector */}
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
             <span>Campus Items Indexed</span>
             <Layers className="h-4 w-4 text-sky-400" />
           </div>
-          <p className="mt-1 text-2xl font-bold text-white">{allItems.length}</p>
+          <p className="mt-1 text-2xl font-bold text-white">{metrics.totalItems}</p>
           <p className="text-[11px] text-slate-500">
-            {state?.foundItems.length || 0} Found • {state?.lostItems.length || 0} Lost
+            {metrics.foundCount} Found • {metrics.lostCount} Lost
           </p>
         </div>
 
@@ -406,8 +514,10 @@ export default function FindSwarmDashboard() {
             <span>Swarm Matches (&gt;65%)</span>
             <Radar className="h-4 w-4 text-violet-400" />
           </div>
-          <p className="mt-1 text-2xl font-bold text-white">{highConfidenceMatches}</p>
-          <p className="text-[11px] text-slate-500">Auto-escalated to Agent 3</p>
+          <p className="mt-1 text-2xl font-bold text-white">{metrics.highConfidenceCount}</p>
+          <p className="text-[11px] text-slate-500">
+            {metrics.actionRequiredMatches.length} awaiting action
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
@@ -415,19 +525,22 @@ export default function FindSwarmDashboard() {
             <span>Anti-Fraud Challenges</span>
             <ShieldCheck className="h-4 w-4 text-amber-400" />
           </div>
-          <p className="mt-1 text-2xl font-bold text-white">
-            {state?.challenges.length || 0}
-          </p>
+          <p className="mt-1 text-2xl font-bold text-white">{metrics.challengesCount}</p>
           <p className="text-[11px] text-slate-500">2-clue semantic ownership checks</p>
         </div>
 
         <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Verified / Recovered</span>
+            <span>Verified / Recovered Cases</span>
             <PackageCheck className="h-4 w-4 text-emerald-400" />
           </div>
-          <p className="mt-1 text-2xl font-bold text-white">{verifiedCount}</p>
-          <p className="text-[11px] text-slate-500">4-digit PIN & locker secured</p>
+          <p className="mt-1 text-2xl font-bold text-white">
+            {metrics.verifiedOrRecoveredCasesCount}
+          </p>
+          <p className="text-[11px] text-slate-500">
+            {metrics.recoveredMatches.length} completed •{' '}
+            {metrics.verifiedPendingHandoverMatches.length} ready for pickup
+          </p>
         </div>
       </div>
 
@@ -436,6 +549,9 @@ export default function FindSwarmDashboard() {
         <AgentPipelineBar
           activeStage={pipelineStage}
           isProcessing={isSubmitting || matchingItemId !== null || isVerifying}
+          hasError={Boolean(swarmError)}
+          failedStage={swarmError?.stageIndex ?? null}
+          errorLabel={swarmError?.agentStep ?? null}
         />
       </div>
 
@@ -454,7 +570,7 @@ export default function FindSwarmDashboard() {
                     : 'text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                Campus Feed ({allItems.length})
+                Campus Feed ({metrics.totalItems})
               </button>
               <button
                 type="button"
@@ -466,15 +582,17 @@ export default function FindSwarmDashboard() {
                 }`}
               >
                 Matches &amp; Anti-Fraud Gate
-                {(state?.matches.length || 0) > 0 && (
+                {metrics.matchesTabBadgeCount > 0 && (
                   <span
                     className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
                       activeTab === 'matches'
                         ? 'bg-slate-950 text-sky-300'
-                        : 'bg-amber-500/20 text-amber-300'
+                        : metrics.actionRequiredMatches.length > 0
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-slate-700 text-slate-200'
                     }`}
                   >
-                    {state?.matches.length}
+                    {metrics.matchesTabBadgeCount}
                   </span>
                 )}
               </button>
@@ -527,7 +645,7 @@ export default function FindSwarmDashboard() {
             />
           ) : activeTab === 'matches' ? (
             <MatchVerificationPanel
-              matches={state?.matches || []}
+              matches={metrics.allMatches}
               challenges={state?.challenges || []}
               onVerifyAnswers={handleVerifyAnswers}
               onConfirmRecover={handleConfirmRecover}
@@ -544,7 +662,7 @@ export default function FindSwarmDashboard() {
                     item={item}
                     onRunMatch={handleRunMatch}
                     onOpenVerifiedPass={(itemId) => {
-                      const matched = state?.matches.find(
+                      const matched = metrics.allMatches.find(
                         (m) =>
                           (m.foundItemId === itemId || m.lostItemId === itemId) &&
                           (m.status === 'VERIFIED' || m.status === 'RECOVERED')
@@ -576,7 +694,7 @@ export default function FindSwarmDashboard() {
 
       {/* Verification Success Modal revealing private 4-digit PIN & Complete Handover action */}
       {verifiedModalMatchId && (() => {
-        const modalMatch = state?.matches.find((m) => m.matchId === verifiedModalMatchId);
+        const modalMatch = metrics.allMatches.find((m) => m.matchId === verifiedModalMatchId);
         if (!modalMatch) return null;
         const modalChallenge = state?.challenges.find((c) => c.matchId === verifiedModalMatchId);
         return (

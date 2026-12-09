@@ -1,18 +1,21 @@
 'use client';
 
 import React from 'react';
-import { Eye, GitCompare, ShieldCheck, KeyRound, ArrowRight } from 'lucide-react';
+import { Eye, GitCompare, ShieldCheck, KeyRound, ArrowRight, AlertTriangle } from 'lucide-react';
 
 interface AgentPipelineBarProps {
   activeStage: number; // 0 = idle, 1..4 = active/completed agent
   isProcessing: boolean;
+  hasError?: boolean;
+  failedStage?: number | null;
+  errorLabel?: string | null;
 }
 
 const AGENTS = [
   {
     id: 1,
     name: 'Agent 1: Vision & Metadata',
-    subtitle: 'Gemini 2.5 Flash Multimodal',
+    subtitle: 'Visual Attribute Indexing',
     icon: Eye,
     accent: 'text-sky-400 border-sky-500/40 bg-sky-500/10',
   },
@@ -39,36 +42,59 @@ const AGENTS = [
   },
 ];
 
-export default function AgentPipelineBar({ activeStage, isProcessing }: AgentPipelineBarProps) {
+export default function AgentPipelineBar({
+  activeStage,
+  isProcessing,
+  hasError = false,
+  failedStage = null,
+  errorLabel = null,
+}: AgentPipelineBarProps) {
   return (
-    <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5 backdrop-blur-md">
-      <div className="mb-2.5 flex items-center justify-between text-xs">
+    <div
+      className={`rounded-2xl border p-3.5 backdrop-blur-md transition ${
+        hasError
+          ? 'border-rose-500/40 bg-rose-950/20'
+          : 'border-slate-800/80 bg-slate-900/70'
+      }`}
+    >
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="font-semibold uppercase tracking-wider text-slate-400">
           Autonomous 4-Agent Swarm Pipeline
         </span>
-        <span className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              isProcessing ? 'animate-ping bg-sky-400' : 'bg-emerald-400'
-            }`}
-          />
-          {isProcessing ? 'SWARM EXECUTING...' : 'SWARM READY'}
-        </span>
+
+        {hasError ? (
+          <span className="flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-rose-300">
+            <AlertTriangle className="h-3 w-3" />
+            DEGRADED — {errorLabel || 'AGENT CALL FAILED'}
+          </span>
+        ) : (
+          <span className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isProcessing ? 'animate-ping bg-sky-400' : 'bg-emerald-400'
+              }`}
+            />
+            {isProcessing ? 'SWARM EXECUTING...' : 'SWARM READY'}
+          </span>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
         {AGENTS.map((agent, idx) => {
           const Icon = agent.icon;
-          const isDoneOrActive = activeStage >= agent.id;
+          const isFailed = hasError && failedStage === agent.id;
+          const isDoneOrActive = !isFailed && activeStage >= agent.id;
           const isCurrent = isProcessing && activeStage === agent.id;
 
           return (
             <div key={agent.id} className="flex items-center gap-2">
               <div
                 className={`flex flex-1 items-center gap-2.5 rounded-xl border px-3 py-2 transition-all duration-300 ${
-                  isDoneOrActive
-                    ? `${agent.accent} shadow-sm`
-                    : 'border-slate-800 bg-slate-950/60 text-slate-500'
+                  isFailed
+                    ? 'border-rose-500/60 bg-rose-500/15 text-rose-200 ring-1 ring-rose-500/40'
+                    : isDoneOrActive
+                      ? `${agent.accent} shadow-sm`
+                      : 'border-slate-800 bg-slate-950/60 text-slate-500'
                 } ${isCurrent ? 'ring-1 ring-sky-400/60' : ''}`}
               >
                 <div className="rounded-lg bg-slate-950/60 p-1.5">
@@ -76,7 +102,9 @@ export default function AgentPipelineBar({ activeStage, isProcessing }: AgentPip
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-xs font-semibold text-slate-100">{agent.name}</p>
-                  <p className="truncate text-[11px] text-slate-400">{agent.subtitle}</p>
+                  <p className="truncate text-[11px] text-slate-400">
+                    {isFailed ? 'Step failed — see alert' : agent.subtitle}
+                  </p>
                 </div>
               </div>
               {idx < AGENTS.length - 1 && (
