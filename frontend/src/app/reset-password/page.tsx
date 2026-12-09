@@ -2,7 +2,16 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Radar, Mail, Lock, KeyRound, CheckCircle2, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+import {
+  Radar,
+  Mail,
+  Lock,
+  KeyRound,
+  CheckCircle2,
+  AlertCircle,
+  Loader2,
+  ArrowLeft,
+} from 'lucide-react';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -27,7 +36,9 @@ export default function ResetPasswordPage() {
       !/[a-z]/.test(password) ||
       !/[0-9]/.test(password)
     ) {
-      setErrorMsg('Password must be 8+ characters with uppercase, lowercase, and at least one number.');
+      setErrorMsg(
+        'Password must be 8+ characters with uppercase, lowercase, and at least one number.'
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -58,91 +69,132 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-3xl border border-slate-800 bg-slate-900/85 p-7 shadow-2xl backdrop-blur-xl">
-        <div className="mb-6 flex items-center gap-3">
+    <main className="flex min-h-screen items-center justify-center px-3 py-10 sm:px-4">
+      <section
+        aria-labelledby="reset-heading"
+        className="w-full max-w-md rounded-3xl border border-slate-700/80 bg-slate-900/90 p-6 shadow-2xl backdrop-blur-xl sm:p-7"
+      >
+        <header className="mb-6 flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600">
-            <Radar className="h-5 w-5 text-white" />
+            <Radar className="h-5 w-5 text-white" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-base font-bold text-white">FindSwarm AI</h1>
-            <p className="text-xs text-slate-400">Reset Account Password</p>
+            <h1 id="reset-heading" className="text-lg font-bold text-white">
+              FindSwarm AI
+            </h1>
+            <p className="text-xs text-slate-300">Reset Account Password</p>
           </div>
-        </div>
+        </header>
 
-        <form onSubmit={handleReset} className="space-y-3.5">
+        <form onSubmit={handleReset} className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">Email Address</label>
+            <label htmlFor="reset-email" className="mb-1.5 block text-sm font-medium text-slate-200">
+              Email Address *
+            </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Mail
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
               <input
+                id="reset-email"
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="yourname@gmail.com"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-600 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
-              6-Digit Recovery Code
+            <label htmlFor="reset-code" className="mb-1.5 block text-sm font-medium text-slate-200">
+              6-Digit Recovery Code *
             </label>
             <input
+              id="reset-code"
               type="text"
+              inputMode="numeric"
               maxLength={6}
               required
               value={resetCode}
               onChange={(e) => setResetCode(e.target.value)}
               placeholder="123456"
-              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 font-mono text-sm tracking-widest text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-2.5 font-mono text-sm tracking-widest text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">New Password</label>
+            <label
+              htmlFor="reset-new-password"
+              className="mb-1.5 block text-sm font-medium text-slate-200"
+            >
+              New Password *
+            </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <Lock
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
               <input
+                id="reset-new-password"
                 type="password"
                 required
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="8+ chars, uppercase, lowercase, number"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-600 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-medium text-slate-300">
-              Confirm New Password
+            <label
+              htmlFor="reset-confirm-password"
+              className="mb-1.5 block text-sm font-medium text-slate-200"
+            >
+              Confirm New Password *
             </label>
             <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <KeyRound
+                className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400"
+                aria-hidden="true"
+              />
               <input
+                id="reset-confirm-password"
                 type="password"
                 required
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter password"
-                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-600 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
               />
             </div>
           </div>
 
           {errorMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2.5 text-xs text-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-950/60 px-3.5 py-3 text-sm text-rose-100"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
               <span>{errorMsg}</span>
             </div>
           )}
 
           {successMsg && (
-            <div className="flex items-start gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2.5 text-xs text-emerald-200">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-xl border border-emerald-500/50 bg-emerald-950/60 px-3.5 py-3 text-sm text-emerald-100"
+            >
+              <CheckCircle2
+                className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300"
+                aria-hidden="true"
+              />
               <span>{successMsg}</span>
             </div>
           )}
@@ -150,11 +202,11 @@ export default function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 py-2.5 text-xs font-bold text-white transition hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50"
+            className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 py-2.5 text-sm font-bold text-white transition hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50"
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 Updating Password...
               </>
             ) : (
@@ -166,12 +218,12 @@ export default function ResetPasswordPage() {
         <button
           type="button"
           onClick={() => router.push('/')}
-          className="mt-5 flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+          className="mt-5 flex items-center gap-1.5 text-sm font-medium text-slate-300 underline-offset-4 hover:text-white hover:underline"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back to Login
         </button>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }

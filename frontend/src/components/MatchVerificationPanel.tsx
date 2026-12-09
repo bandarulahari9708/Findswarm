@@ -33,40 +33,74 @@ function buildEvidenceTags(match: MatchRecord): { label: string; tone: string }[
   const tags: { label: string; tone: string }[] = [];
   const text = `${match.foundTitle} ${match.lostTitle} ${match.matching_attributes.join(' ')}`.toLowerCase();
 
-  // Shared item category tag
   if (text.includes('headphone') || text.includes('sony')) {
-    tags.push({ label: 'Shared Item: Headphones', tone: 'border-sky-500/30 bg-sky-500/10 text-sky-200' });
+    tags.push({
+      label: 'Shared Item: Headphones',
+      tone: 'border-sky-400/40 bg-sky-950/60 text-sky-200',
+    });
   } else if (text.includes('calculator') || text.includes('wildcraft') || text.includes('backpack')) {
-    tags.push({ label: 'Shared Item: Calculator & Bag', tone: 'border-sky-500/30 bg-sky-500/10 text-sky-200' });
-  } else if (text.includes('id') || text.includes('card') || text.includes('lanyard') || text.includes('wallet')) {
-    tags.push({ label: 'Shared Item: Smart ID / Wallet', tone: 'border-sky-500/30 bg-sky-500/10 text-sky-200' });
+    tags.push({
+      label: 'Shared Item: Calculator & Bag',
+      tone: 'border-sky-400/40 bg-sky-950/60 text-sky-200',
+    });
+  } else if (
+    text.includes('id') ||
+    text.includes('card') ||
+    text.includes('lanyard') ||
+    text.includes('wallet')
+  ) {
+    tags.push({
+      label: 'Shared Item: Smart ID / Wallet',
+      tone: 'border-sky-400/40 bg-sky-950/60 text-sky-200',
+    });
   } else {
-    tags.push({ label: 'Shared Item Category', tone: 'border-sky-500/30 bg-sky-500/10 text-sky-200' });
+    tags.push({
+      label: 'Shared Item Category',
+      tone: 'border-sky-400/40 bg-sky-950/60 text-sky-200',
+    });
   }
 
-  // Color tag
   const colorAttr = match.matching_attributes.find((a) => a.toLowerCase().includes('color'));
   if (colorAttr) {
     const cleanedColor = colorAttr.replace(/color match:\s*/i, '');
-    tags.push({ label: `Color: ${cleanedColor}`, tone: 'border-violet-500/30 bg-violet-500/10 text-violet-200' });
+    tags.push({
+      label: `Color: ${cleanedColor}`,
+      tone: 'border-violet-400/40 bg-violet-950/60 text-violet-200',
+    });
   } else if (text.includes('blue')) {
-    tags.push({ label: 'Color: Blue', tone: 'border-violet-500/30 bg-violet-500/10 text-violet-200' });
+    tags.push({
+      label: 'Color: Blue',
+      tone: 'border-violet-400/40 bg-violet-950/60 text-violet-200',
+    });
   } else if (text.includes('black')) {
-    tags.push({ label: 'Color: Matte Black', tone: 'border-violet-500/30 bg-violet-500/10 text-violet-200' });
+    tags.push({
+      label: 'Color: Matte Black',
+      tone: 'border-violet-400/40 bg-violet-950/60 text-violet-200',
+    });
   }
 
-  // Campus zone proximity tag
   if (match.lostLocation === match.foundLocation) {
-    tags.push({ label: 'Exact Campus Zone', tone: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' });
+    tags.push({
+      label: 'Exact Campus Zone',
+      tone: 'border-emerald-400/40 bg-emerald-950/60 text-emerald-200',
+    });
   } else if (match.location_proximity?.toLowerCase().includes('adjacent')) {
-    tags.push({ label: 'Nearby Campus Zone', tone: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200' });
+    tags.push({
+      label: 'Nearby Campus Zone',
+      tone: 'border-emerald-400/40 bg-emerald-950/60 text-emerald-200',
+    });
   } else {
-    tags.push({ label: 'Campus-Wide Match', tone: 'border-slate-700 bg-slate-800/80 text-slate-300' });
+    tags.push({
+      label: 'Campus-Wide Match',
+      tone: 'border-slate-600 bg-slate-800 text-slate-200',
+    });
   }
 
-  // Time alignment tag
   if (match.time_alignment) {
-    tags.push({ label: 'Time Window Aligned', tone: 'border-amber-500/30 bg-amber-500/10 text-amber-200' });
+    tags.push({
+      label: 'Time Window Aligned',
+      tone: 'border-amber-400/40 bg-amber-950/60 text-amber-200',
+    });
   }
 
   return tags;
@@ -104,17 +138,20 @@ export default function MatchVerificationPanel({
 
   if (matches.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-800 bg-slate-900/40 p-8 text-center">
-        <GitCompare className="mx-auto mb-3 h-8 w-8 text-slate-600" />
-        <h3 className="text-sm font-semibold text-slate-200">
+      <section
+        aria-label="Matches and verification empty state"
+        className="rounded-2xl border border-dashed border-slate-700 bg-slate-900/60 p-8 text-center"
+      >
+        <GitCompare className="mx-auto mb-3 h-8 w-8 text-slate-400" aria-hidden="true" />
+        <h3 className="text-base font-semibold text-white">
           No Active Swarm Matches Evaluated Yet
         </h3>
-        <p className="mx-auto mt-1 max-w-md text-xs text-slate-400">
-          Submit a new Lost/Found item or click{' '}
-          <span className="font-semibold text-sky-400">Run 4-Agent Swarm Match</span> on any
+        <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-300">
+          Submit a new Lost/Found item or select{' '}
+          <span className="font-semibold text-sky-300">Run 4-Agent Swarm Match</span> on any
           campus item card to trigger matching and the ownership quiz gate.
         </p>
-      </div>
+      </section>
     );
   }
 
@@ -171,35 +208,42 @@ export default function MatchVerificationPanel({
     const evidenceTags = buildEvidenceTags(match);
 
     return (
-      <div
+      <article
         key={match.matchId}
-        className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-lg"
+        className="overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900/90 shadow-lg"
       >
         {/* Header & Score */}
-        <div className="border-b border-slate-800/80 bg-slate-950/60 p-4">
+        <div className="border-b border-slate-800 bg-slate-950/75 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
                   match.status === 'RECOVERED'
-                    ? 'bg-sky-500/20 text-sky-300'
+                    ? 'bg-sky-500/25 text-sky-200'
                     : match.status === 'VERIFIED'
-                      ? 'bg-emerald-500/20 text-emerald-300'
+                      ? 'bg-emerald-500/25 text-emerald-200'
                       : isHighConfidence
-                        ? 'bg-amber-500/20 text-amber-300'
-                        : 'bg-slate-800 text-slate-400'
+                        ? 'bg-amber-500/25 text-amber-200'
+                        : 'bg-slate-800 text-slate-200'
                 }`}
               >
                 {match.status.replace('_', ' ')}
               </span>
-              <span className="text-[11px] font-medium text-slate-400">
+              <span className="text-xs font-medium text-slate-300">
                 {getUserFacingMatchLabel(match)}
               </span>
             </div>
 
             <div className="flex items-center gap-2.5">
-              <span className="text-xs text-slate-400">Match Confidence</span>
-              <div className="h-2 w-24 overflow-hidden rounded-full bg-slate-800 sm:w-28">
+              <span className="text-xs text-slate-300">Match Confidence</span>
+              <div
+                className="h-2 w-24 overflow-hidden rounded-full bg-slate-800 sm:w-28"
+                role="progressbar"
+                aria-valuenow={match.confidence_score}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`Match confidence ${match.confidence_score}%`}
+              >
                 <div
                   className={`h-full rounded-full ${
                     isHighConfidence
@@ -217,61 +261,61 @@ export default function MatchVerificationPanel({
 
           {/* Paired items comparison */}
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-xl border border-rose-500/20 bg-rose-500/5 p-2.5">
+            <div className="flex items-center gap-3 rounded-xl border border-rose-400/30 bg-rose-950/30 p-3">
               <img
                 src={match.lostImageUrl}
-                alt={match.lostTitle}
-                className="h-12 w-14 shrink-0 rounded-lg object-contain bg-slate-950"
+                alt={`Lost item report photo: ${match.lostTitle}`}
+                className="h-12 w-14 shrink-0 rounded-lg bg-slate-950 object-contain"
               />
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase text-rose-400">LOST REPORT</span>
-                <p className="truncate text-xs font-semibold text-white">{match.lostTitle}</p>
-                <p className="truncate text-[11px] text-slate-400">{match.lostLocation}</p>
+                <span className="text-xs font-bold uppercase text-rose-300">LOST REPORT</span>
+                <p className="truncate text-sm font-semibold text-white">{match.lostTitle}</p>
+                <p className="truncate text-xs text-slate-300">{match.lostLocation}</p>
               </div>
             </div>
 
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-2.5">
+            <div className="flex items-center gap-3 rounded-xl border border-emerald-400/30 bg-emerald-950/30 p-3">
               <img
                 src={match.foundImageUrl}
-                alt={match.foundTitle}
-                className="h-12 w-14 shrink-0 rounded-lg object-contain bg-slate-950"
+                alt={`Found item report photo: ${match.foundTitle}`}
+                className="h-12 w-14 shrink-0 rounded-lg bg-slate-950 object-contain"
               />
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase text-emerald-400">FOUND ITEM</span>
-                <p className="truncate text-xs font-semibold text-white">{match.foundTitle}</p>
-                <p className="truncate text-[11px] text-slate-400">{match.foundLocation}</p>
+                <span className="text-xs font-bold uppercase text-emerald-300">FOUND ITEM</span>
+                <p className="truncate text-sm font-semibold text-white">{match.foundTitle}</p>
+                <p className="truncate text-xs text-slate-300">{match.foundLocation}</p>
               </div>
             </div>
           </div>
 
           {/* Compact Evidence Tags */}
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            <span className="mr-1 inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-              <Tag className="h-3 w-3 text-sky-400" />
+            <span className="mr-1 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <Tag className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
               Evidence:
             </span>
             {evidenceTags.map((tag) => (
               <span
                 key={tag.label}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${tag.tone}`}
+                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${tag.tone}`}
               >
                 {tag.label}
               </span>
             ))}
           </div>
 
-          {/* Concise AI Reasoning & View Handover Record action for verified/recovered */}
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
-            <p className="flex-1 text-xs leading-relaxed text-slate-300">{match.reasoning}</p>
+          {/* Concise AI Reasoning & View Handover Record action */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5">
+            <p className="flex-1 text-xs leading-relaxed text-slate-200">{match.reasoning}</p>
             {(match.status === 'VERIFIED' || match.status === 'RECOVERED') &&
               onOpenVerifiedModal && (
                 <button
                   type="button"
                   onClick={() => onOpenVerifiedModal(match.matchId)}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/15 px-3 py-1.5 text-[11px] font-semibold text-sky-200 transition hover:bg-sky-500/25"
+                  className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-xl border border-sky-400/45 bg-sky-950/70 px-3.5 py-2 text-xs font-semibold text-sky-100 transition hover:bg-sky-900/80"
                 >
-                  <FileText className="h-3.5 w-3.5" />
-                  View Handover Record
+                  <FileText className="h-4 w-4" aria-hidden="true" />
+                  <span>View Handover Record</span>
                 </button>
               )}
           </div>
@@ -281,24 +325,22 @@ export default function MatchVerificationPanel({
         {challenge && match.status !== 'VERIFIED' && match.status !== 'RECOVERED' && (
           <div className="p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="h-4 w-4 text-amber-400" />
-                <h4 className="text-xs font-bold uppercase tracking-wider text-amber-300">
-                  Ownership Verification Quiz (Action Required)
-                </h4>
-              </div>
-              <div className="flex items-center gap-1.5">
+              <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200">
+                <ShieldAlert className="h-4 w-4 text-amber-300" aria-hidden="true" />
+                Ownership Verification Quiz (Action Required)
+              </h4>
+              <div className="flex flex-wrap items-center gap-1.5">
                 <button
                   type="button"
                   onClick={() => fillSimulation(match, 'owner')}
-                  className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20"
+                  className="min-h-[34px] rounded-md border border-emerald-400/40 bg-emerald-950/60 px-2.5 py-1 text-xs font-medium text-emerald-200 hover:bg-emerald-900/70"
                 >
                   Sample Owner Reply
                 </button>
                 <button
                   type="button"
                   onClick={() => fillSimulation(match, 'impostor')}
-                  className="rounded-md border border-rose-500/30 bg-rose-500/10 px-2 py-1 text-[10px] font-medium text-rose-300 hover:bg-rose-500/20"
+                  className="min-h-[34px] rounded-md border border-rose-400/40 bg-rose-950/60 px-2.5 py-1 text-xs font-medium text-rose-200 hover:bg-rose-900/70"
                 >
                   Sample Wrong Reply
                 </button>
@@ -306,36 +348,41 @@ export default function MatchVerificationPanel({
             </div>
 
             <div className="space-y-3">
-              {challenge.questions.map((q, idx) => (
-                <div
-                  key={q.id}
-                  className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"
-                >
-                  <div className="mb-1.5 flex items-center justify-between text-xs">
-                    <span className="font-semibold text-slate-200">
-                      Q{idx + 1}: {q.prompt}
-                    </span>
-                    <span className="ml-2 shrink-0 rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                      {q.hint_topic}
-                    </span>
+              {challenge.questions.map((q, idx) => {
+                const inputId = `quiz-${match.matchId}-${q.id}`;
+                return (
+                  <div
+                    key={q.id}
+                    className="rounded-xl border border-slate-700/80 bg-slate-950/75 p-3"
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <label htmlFor={inputId} className="font-semibold text-slate-100">
+                        Q{idx + 1}: {q.prompt}
+                      </label>
+                      <span className="shrink-0 rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-200">
+                        {q.hint_topic}
+                      </span>
+                    </div>
+                    <input
+                      id={inputId}
+                      type="text"
+                      value={answers[idx as 0 | 1]}
+                      onChange={(e) => updateAnswer(match.matchId, idx as 0 | 1, e.target.value)}
+                      placeholder="Enter specific visual detail only the true owner knows..."
+                      className="w-full rounded-lg border border-slate-600 bg-slate-900 px-3 py-2.5 text-sm text-white placeholder-slate-400 focus:border-amber-400 focus:outline-none"
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={answers[idx as 0 | 1]}
-                    onChange={(e) => updateAnswer(match.matchId, idx as 0 | 1, e.target.value)}
-                    placeholder="Enter specific visual detail only the true owner knows..."
-                    className="w-full rounded-lg border border-slate-700/80 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
-                  />
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {challenge.feedback && (
               <div
-                className={`mt-3 rounded-xl border px-3 py-2 text-xs ${
+                role="status"
+                className={`mt-3 rounded-xl border px-3.5 py-2.5 text-xs ${
                   challenge.status === 'FAILED'
-                    ? 'border-rose-500/40 bg-rose-500/10 text-rose-200'
-                    : 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200'
+                    ? 'border-rose-400/50 bg-rose-950/60 text-rose-100'
+                    : 'border-emerald-400/50 bg-emerald-950/60 text-emerald-100'
                 }`}
               >
                 <span className="font-semibold">Score: {challenge.score}% — </span>
@@ -347,17 +394,17 @@ export default function MatchVerificationPanel({
               type="button"
               disabled={isVerifying}
               onClick={() => onVerifyAnswers(match.matchId, answers)}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 text-xs font-bold text-slate-950 transition hover:from-amber-400 hover:to-orange-400 disabled:opacity-50"
+              className="mt-3 flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 py-2.5 text-sm font-bold text-slate-950 transition hover:from-amber-300 hover:to-orange-300 disabled:opacity-50"
             >
               {isVerifying ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Verifying Ownership...
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <span>Verifying Ownership...</span>
                 </>
               ) : (
                 <>
-                  <ShieldCheck className="h-4 w-4" />
-                  Verify Ownership &amp; Unlock Locker Pass
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  <span>Verify Ownership &amp; Unlock Locker Pass</span>
                 </>
               )}
             </button>
@@ -366,68 +413,68 @@ export default function MatchVerificationPanel({
 
         {/* Agent 4 Recovery & Handover Panel */}
         {(match.status === 'VERIFIED' || match.status === 'RECOVERED') && match.handover_pin && (
-          <div className="border-t border-emerald-500/20 bg-emerald-950/20 p-4">
+          <div className="border-t border-emerald-500/30 bg-emerald-950/25 p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-emerald-300">
-                <Sparkles className="h-4 w-4" />
-                <h4 className="text-xs font-bold uppercase tracking-wider">
-                  Locker Handover Details
-                </h4>
-              </div>
+              <h4 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-200">
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                Locker Handover Details
+              </h4>
               {challenge?.score !== null && challenge?.score !== undefined && (
-                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                <span className="rounded-full bg-emerald-500/25 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
                   Quiz Passed ({challenge.score}%)
                 </span>
               )}
             </div>
 
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-emerald-500/30 bg-slate-950/70 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-emerald-400/35 bg-slate-950/85 p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   4-Digit Handover PIN
                 </p>
                 <p className="mt-1 flex items-center gap-2 font-mono text-2xl font-bold tracking-[0.25em] text-emerald-300">
-                  <KeyRound className="h-5 w-5" />
-                  {match.handover_pin}
+                  <KeyRound className="h-5 w-5" aria-hidden="true" />
+                  <span>{match.handover_pin}</span>
                 </p>
               </div>
 
-              <div className="rounded-xl border border-emerald-500/30 bg-slate-950/70 p-3">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="rounded-xl border border-emerald-400/35 bg-slate-950/85 p-3.5">
+                <p className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                   Assigned Campus Pickup Point
                 </p>
-                <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-white">
-                  <MapPin className="h-4 w-4 shrink-0 text-emerald-400" />
-                  {match.pickup_point}
+                <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-white">
+                  <MapPin className="h-4 w-4 shrink-0 text-emerald-400" aria-hidden="true" />
+                  <span>{match.pickup_point}</span>
                 </p>
               </div>
             </div>
 
             {match.notifications && (
-              <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3">
-                <div className="mb-2 flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-300">
+              <div className="mt-3 rounded-xl border border-slate-700 bg-slate-950/85 p-3.5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-200">
                     Notification Dispatch Record
                   </span>
-                  <div className="flex gap-1">
+                  <div className="flex gap-1.5" role="group" aria-label="Notification recipient">
                     <button
                       type="button"
+                      aria-pressed={activeNotifRole === 'owner'}
                       onClick={() => setNotifTab((p) => ({ ...p, [match.matchId]: 'owner' }))}
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-semibold ${
                         activeNotifRole === 'owner'
-                          ? 'bg-sky-500/20 text-sky-300'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-sky-400 text-slate-950'
+                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                       }`}
                     >
                       Owner Notice
                     </button>
                     <button
                       type="button"
+                      aria-pressed={activeNotifRole === 'finder'}
                       onClick={() => setNotifTab((p) => ({ ...p, [match.matchId]: 'finder' }))}
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`min-h-[32px] rounded-md px-2.5 py-1 text-xs font-semibold ${
                         activeNotifRole === 'finder'
-                          ? 'bg-sky-500/20 text-sky-300'
-                          : 'text-slate-400 hover:text-slate-200'
+                          ? 'bg-sky-400 text-slate-950'
+                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                       }`}
                     >
                       Finder Notice
@@ -435,22 +482,25 @@ export default function MatchVerificationPanel({
                   </div>
                 </div>
 
-                <div className="space-y-2 text-[11px]">
-                  <div className="flex items-start gap-2 rounded-lg bg-slate-900/90 p-2 text-slate-300">
-                    <MessageSquare className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <div className="space-y-2 text-xs">
+                  <div className="flex items-start gap-2 rounded-lg bg-slate-900 p-2.5 text-slate-200">
+                    <MessageSquare
+                      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400"
+                      aria-hidden="true"
+                    />
                     <span>
                       <strong className="text-emerald-300">SMS:</strong>{' '}
                       {match.notifications[activeNotifRole].smsPreview}
                     </span>
                   </div>
-                  <div className="flex items-start gap-2 rounded-lg bg-slate-900/90 p-2 text-slate-300">
-                    <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
+                  <div className="flex items-start gap-2 rounded-lg bg-slate-900 p-2.5 text-slate-200">
+                    <Mail className="mt-0.5 h-4 w-4 shrink-0 text-sky-400" aria-hidden="true" />
                     <div className="min-w-0">
                       <p className="font-semibold text-sky-300">
                         To: {match.notifications[activeNotifRole].to} —{' '}
                         {match.notifications[activeNotifRole].subject}
                       </p>
-                      <p className="mt-1 whitespace-pre-line text-slate-400">
+                      <p className="mt-1 whitespace-pre-line text-slate-300">
                         {match.notifications[activeNotifRole].emailBody}
                       </p>
                     </div>
@@ -460,118 +510,137 @@ export default function MatchVerificationPanel({
             )}
 
             {match.status === 'VERIFIED' ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <input
-                  type="text"
-                  maxLength={4}
-                  value={pinInputs[match.matchId] || ''}
-                  onChange={(e) =>
-                    setPinInputs((p) => ({ ...p, [match.matchId]: e.target.value }))
-                  }
-                  placeholder="Enter 4-digit PIN at desk"
-                  className="w-48 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white placeholder-slate-500 focus:border-emerald-400 focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    const res = await onConfirmRecover(
-                      match.matchId,
-                      pinInputs[match.matchId] || ''
-                    );
-                    if (!res.recovered && res.error) {
-                      setPinErrors((p) => ({ ...p, [match.matchId]: res.error! }));
-                    } else {
-                      setPinErrors((p) => ({ ...p, [match.matchId]: '' }));
-                    }
-                  }}
-                  className="flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              <div className="mt-3 space-y-2">
+                <label
+                  htmlFor={`desk-pin-${match.matchId}`}
+                  className="block text-xs font-semibold text-slate-200"
                 >
-                  <CheckCircle2 className="h-4 w-4" />
-                  Complete Handover (Mark Recovered)
-                </button>
+                  Confirm 4-Digit Handover PIN at Campus Desk
+                </label>
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <input
+                    id={`desk-pin-${match.matchId}`}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={4}
+                    value={pinInputs[match.matchId] || ''}
+                    onChange={(e) =>
+                      setPinInputs((p) => ({ ...p, [match.matchId]: e.target.value }))
+                    }
+                    placeholder="Enter 4-digit PIN"
+                    className="w-full rounded-xl border border-slate-600 bg-slate-950 px-3 py-2.5 font-mono text-sm text-white placeholder-slate-400 focus:border-emerald-400 focus:outline-none sm:w-44"
+                  />
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const res = await onConfirmRecover(
+                        match.matchId,
+                        pinInputs[match.matchId] || ''
+                      );
+                      if (!res.recovered && res.error) {
+                        setPinErrors((p) => ({ ...p, [match.matchId]: res.error! }));
+                      } else {
+                        setPinErrors((p) => ({ ...p, [match.matchId]: '' }));
+                      }
+                    }}
+                    className="flex min-h-[42px] items-center justify-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-300"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Complete Handover (Mark Recovered)</span>
+                  </button>
+                </div>
                 {pinErrors[match.matchId] && (
-                  <span className="text-xs text-rose-400">{pinErrors[match.matchId]}</span>
+                  <p role="alert" className="text-xs font-medium text-rose-300">
+                    {pinErrors[match.matchId]}
+                  </p>
                 )}
               </div>
             ) : (
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs font-semibold text-sky-300">
-                <CheckCircle2 className="h-4 w-4" />
-                Handover Completed — Item Safely Returned &amp; Archived
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-sky-400/40 bg-sky-950/60 px-3.5 py-2.5 text-xs font-semibold text-sky-200">
+                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                <span>Handover Completed — Item Safely Returned &amp; Archived</span>
               </div>
             )}
           </div>
         )}
-      </div>
+      </article>
     );
   };
 
   return (
     <div className="space-y-5">
       {/* Sub-filter Pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/80 bg-slate-900/60 px-3.5 py-2.5">
-        <div className="flex flex-wrap gap-1.5">
+      <div
+        role="group"
+        aria-label="Filter matches by verification status"
+        className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-700/80 bg-slate-900/75 px-3.5 py-2.5"
+      >
+        <button
+          type="button"
+          aria-pressed={subFilter === 'all'}
+          onClick={() => setSubFilter('all')}
+          className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            subFilter === 'all'
+              ? 'bg-sky-400 text-slate-950'
+              : 'text-slate-200 hover:bg-slate-800'
+          }`}
+        >
+          All ({matches.length})
+        </button>
+        <button
+          type="button"
+          aria-pressed={subFilter === 'action_required'}
+          onClick={() => setSubFilter('action_required')}
+          className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            subFilter === 'action_required'
+              ? 'bg-amber-400 text-slate-950'
+              : 'text-amber-200 hover:bg-amber-500/15'
+          }`}
+        >
+          Action Required ({grouped.actionRequired.length})
+        </button>
+        <button
+          type="button"
+          aria-pressed={subFilter === 'recovered'}
+          onClick={() => setSubFilter('recovered')}
+          className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+            subFilter === 'recovered'
+              ? 'bg-sky-400 text-slate-950'
+              : 'text-slate-200 hover:bg-slate-800'
+          }`}
+        >
+          Recovered History ({grouped.recovered.length})
+        </button>
+        {grouped.candidates.length > 0 && (
           <button
             type="button"
-            onClick={() => setSubFilter('all')}
-            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-              subFilter === 'all'
-                ? 'bg-sky-500 text-slate-950'
+            aria-pressed={subFilter === 'candidates'}
+            onClick={() => setSubFilter('candidates')}
+            className={`min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              subFilter === 'candidates'
+                ? 'bg-slate-200 text-slate-950'
                 : 'text-slate-300 hover:bg-slate-800'
             }`}
           >
-            All ({matches.length})
+            Low-Confidence ({grouped.candidates.length})
           </button>
-          <button
-            type="button"
-            onClick={() => setSubFilter('action_required')}
-            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-              subFilter === 'action_required'
-                ? 'bg-amber-400 text-slate-950'
-                : 'text-amber-300 hover:bg-amber-500/10'
-            }`}
-          >
-            Action Required ({grouped.actionRequired.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setSubFilter('recovered')}
-            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-              subFilter === 'recovered'
-                ? 'bg-sky-400 text-slate-950'
-                : 'text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            Recovered History ({grouped.recovered.length})
-          </button>
-          {grouped.candidates.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSubFilter('candidates')}
-              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-                subFilter === 'candidates'
-                  ? 'bg-slate-600 text-white'
-                  : 'text-slate-400 hover:bg-slate-800'
-              }`}
-            >
-              Low-Confidence ({grouped.candidates.length})
-            </button>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Grouped View: Action Required ALWAYS above Recovered History */}
       {(subFilter === 'all' || subFilter === 'action_required') && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-300">
-              <ShieldAlert className="h-4 w-4" />
-              Active Verification Gates ({grouped.actionRequired.length})
-            </h3>
-          </div>
+        <section aria-labelledby="active-gates-heading" className="space-y-3">
+          <h3
+            id="active-gates-heading"
+            className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-200"
+          >
+            <ShieldAlert className="h-4 w-4" aria-hidden="true" />
+            <span>Active Verification Gates ({grouped.actionRequired.length})</span>
+          </h3>
           {grouped.actionRequired.length > 0 ? (
             <div className="space-y-4">{grouped.actionRequired.map(renderMatchCard)}</div>
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-5 text-center text-xs text-slate-400">
+            <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-5 text-center text-xs text-slate-300">
               No pending verification gates right now.
             </div>
           )}
@@ -580,27 +649,33 @@ export default function MatchVerificationPanel({
 
       {(subFilter === 'all' || subFilter === 'candidates') &&
         grouped.candidates.length > 0 && (
-          <section className="space-y-3">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-              <GitCompare className="h-4 w-4" />
-              Lower-Confidence Candidates ({grouped.candidates.length})
+          <section aria-labelledby="candidates-heading" className="space-y-3">
+            <h3
+              id="candidates-heading"
+              className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-300"
+            >
+              <GitCompare className="h-4 w-4" aria-hidden="true" />
+              <span>Lower-Confidence Candidates ({grouped.candidates.length})</span>
             </h3>
             <div className="space-y-4">{grouped.candidates.map(renderMatchCard)}</div>
           </section>
         )}
 
       {(subFilter === 'all' || subFilter === 'recovered') && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between border-t border-slate-800/80 pt-4">
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-300">
-              <Clock className="h-4 w-4" />
-              Recovered History ({grouped.recovered.length})
+        <section aria-labelledby="recovered-history-heading" className="space-y-3">
+          <div className="border-t border-slate-800 pt-4">
+            <h3
+              id="recovered-history-heading"
+              className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-200"
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              <span>Recovered History ({grouped.recovered.length})</span>
             </h3>
           </div>
           {grouped.recovered.length > 0 ? (
             <div className="space-y-4">{grouped.recovered.map(renderMatchCard)}</div>
           ) : (
-            <div className="rounded-xl border border-dashed border-slate-800 bg-slate-900/40 p-5 text-center text-xs text-slate-400">
+            <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-5 text-center text-xs text-slate-300">
               No completed handovers yet.
             </div>
           )}

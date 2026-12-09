@@ -378,72 +378,71 @@ export default function FindSwarmDashboard() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-5 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-[1440px] px-3 py-4 sm:px-6 sm:py-5 lg:px-8">
       {/* Top Bar */}
-      <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/80 px-5 py-4 backdrop-blur-md">
+      <header className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-700/80 bg-slate-900/85 px-4 py-4 backdrop-blur-md sm:px-5">
         <div className="flex items-center gap-3.5">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 shadow-lg shadow-sky-500/25">
-            <Radar className="h-6 w-6 text-white" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 shadow-lg shadow-sky-500/25">
+            <Radar className="h-6 w-6 text-white" aria-hidden="true" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-lg font-bold tracking-tight text-white sm:text-xl">
                 FindSwarm AI
               </h1>
-              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sky-300">
+              <span className="rounded-full border border-sky-400/40 bg-sky-950/70 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider text-sky-200">
                 BESTIU Campus Detective
               </span>
             </div>
-            <p className="text-xs text-slate-400">
-              Autonomous 4-Agent Multimodal Lost & Found Matching, Anti-Fraud Verification & Locker Handover
+            <p className="mt-0.5 text-xs text-slate-300">
+              Autonomous 4-Agent Multimodal Lost &amp; Found Matching, Anti-Fraud Verification &amp; Locker Handover
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
           <div
             className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
               state?.supabase?.synced
-                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                : 'border-slate-700 bg-slate-800/70 text-slate-300'
+                ? 'border-emerald-400/45 bg-emerald-950/60 text-emerald-200'
+                : 'border-slate-600 bg-slate-800/80 text-slate-200'
             }`}
           >
-            <Database className="h-3.5 w-3.5" />
-            {state?.supabase?.synced ? 'Synced' : 'Connecting'}
+            <Database className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{state?.supabase?.synced ? 'Synced' : 'Connecting'}</span>
           </div>
 
-          <div className="flex items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-1.5 text-xs font-medium text-sky-300">
-            <Cpu className="h-3.5 w-3.5" />
-            AI Detective Active
+          <div className="flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-950/60 px-3 py-1.5 text-xs font-medium text-sky-200">
+            <Cpu className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>AI Detective Active</span>
           </div>
 
           <button
             type="button"
+            aria-expanded={showDevDrawer}
+            aria-controls="developer-drawer"
             onClick={() => setShowDevDrawer((prev) => !prev)}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
+            className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800/85 px-3 py-1.5 text-xs font-medium text-slate-100 transition hover:bg-slate-700"
           >
-            <Wrench className="h-3.5 w-3.5" />
-            Developer
+            <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Developer</span>
             {showDevDrawer ? (
-              <ChevronUp className="h-3.5 w-3.5" />
+              <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5" />
+              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
             )}
           </button>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-200">
-            <UserCheck className="h-3.5 w-3.5 text-sky-400" />
-            <span className="max-w-[160px] truncate">
-              {user.fullName || user.email}
-            </span>
+          <div className="flex items-center gap-2 rounded-xl border border-slate-600 bg-slate-950/85 px-3 py-1.5 text-xs text-slate-100">
+            <UserCheck className="h-3.5 w-3.5 text-sky-400" aria-hidden="true" />
+            <span className="max-w-[160px] truncate">{user.fullName || user.email}</span>
             <button
               type="button"
               onClick={handleSignOut}
-              className="ml-1 flex items-center gap-1 rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:bg-rose-500/20 hover:text-rose-300"
-              title="Sign Out"
+              className="ml-1 flex min-h-[28px] items-center gap-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-semibold text-slate-100 hover:bg-rose-600 hover:text-white"
             >
-              <LogOut className="h-3 w-3" />
-              Sign Out
+              <LogOut className="h-3 w-3" aria-hidden="true" />
+              <span>Sign Out</span>
             </button>
           </div>
         </div>
@@ -451,22 +450,26 @@ export default function FindSwarmDashboard() {
 
       {/* Collapsible Developer Drawer for Internal Metadata & Demo Reset */}
       {showDevDrawer && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-950/90 px-4 py-3 text-xs text-slate-300">
+        <section
+          id="developer-drawer"
+          aria-label="Developer tools and system metadata"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700 bg-slate-950/95 px-4 py-3 text-xs text-slate-200"
+        >
           <div className="flex flex-wrap items-center gap-4">
             <span>
-              <strong className="text-slate-400">Database Ref:</strong>{' '}
+              <strong className="text-slate-300">Database Ref:</strong>{' '}
               <code className="font-mono text-sky-300">
                 {state?.supabase?.projectRef || 'local-memory'}
               </code>
             </span>
             <span>
-              <strong className="text-slate-400">Sync State:</strong>{' '}
+              <strong className="text-slate-300">Sync State:</strong>{' '}
               <code className="font-mono text-emerald-300">
                 {state?.supabase?.synced ? 'supabase-synced' : 'memory-only'}
               </code>
             </span>
             <span>
-              <strong className="text-slate-400">AI Engine:</strong>{' '}
+              <strong className="text-slate-300">AI Engine:</strong>{' '}
               <code className="font-mono text-amber-300">
                 {state?.geminiEnabled ? 'gemini-2.5-flash' : 'hybrid-fallback'}
               </code>
@@ -475,24 +478,25 @@ export default function FindSwarmDashboard() {
           <button
             type="button"
             onClick={handleResetDemo}
-            className="flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+            className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-slate-700"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Demo Dataset
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Reset Demo Dataset</span>
           </button>
-        </div>
+        </section>
       )}
 
       {/* Actionable Agent Error Banner */}
       {swarmError && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-500/45 bg-rose-950/40 px-4 py-3 text-xs text-rose-100">
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-400/50 bg-rose-950/60 px-4 py-3 text-xs text-rose-100"
+        >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" aria-hidden="true" />
             <div>
-              <p className="font-semibold text-rose-200">
-                {swarmError.agentStep} failed
-              </p>
-              <p className="mt-0.5 text-rose-200/85">{swarmError.message}</p>
+              <p className="font-semibold text-rose-100">{swarmError.agentStep} failed</p>
+              <p className="mt-0.5 text-rose-200">{swarmError.message}</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -500,158 +504,174 @@ export default function FindSwarmDashboard() {
               <button
                 type="button"
                 onClick={swarmError.onRetry}
-                className="flex items-center gap-1.5 rounded-xl border border-rose-400/40 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 transition hover:bg-rose-500/30"
+                className="flex min-h-[36px] items-center gap-1.5 rounded-xl border border-rose-300/45 bg-rose-500/25 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-500/40"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
-                {swarmError.retryLabel || 'Retry'}
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{swarmError.retryLabel || 'Retry'}</span>
               </button>
             )}
             <button
               type="button"
               onClick={() => setSwarmError(null)}
-              className="rounded-lg p-1 text-rose-300 hover:bg-rose-500/20 hover:text-white"
-              aria-label="Dismiss error"
+              className="rounded-lg p-1.5 text-rose-200 hover:bg-rose-500/30 hover:text-white"
+              aria-label="Dismiss error alert"
             >
-              <X className="h-4 w-4" />
+              <X className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       )}
 
-      {/* KPI Row — Driven by unified selectDashboardMetrics selector */}
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Campus Items Indexed</span>
-            <Layers className="h-4 w-4 text-sky-400" />
-          </div>
-          <p className="mt-1 text-2xl font-bold text-white">{metrics.totalItems}</p>
-          <p className="text-[11px] text-slate-500">
-            {metrics.foundCount} Found • {metrics.lostCount} Lost
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Swarm Matches (&gt;65%)</span>
-            <Radar className="h-4 w-4 text-violet-400" />
-          </div>
-          <p className="mt-1 text-2xl font-bold text-white">{metrics.highConfidenceCount}</p>
-          <p className="text-[11px] text-slate-500">
-            {metrics.actionRequiredMatches.length} awaiting action
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Anti-Fraud Challenges</span>
-            <ShieldCheck className="h-4 w-4 text-amber-400" />
-          </div>
-          <p className="mt-1 text-2xl font-bold text-white">{metrics.challengesCount}</p>
-          <p className="text-[11px] text-slate-500">2-clue semantic ownership checks</p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-3.5">
-          <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Verified / Recovered Cases</span>
-            <PackageCheck className="h-4 w-4 text-emerald-400" />
-          </div>
-          <p className="mt-1 text-2xl font-bold text-white">
-            {metrics.verifiedOrRecoveredCasesCount}
-          </p>
-          <p className="text-[11px] text-slate-500">
-            {metrics.recoveredMatches.length} completed •{' '}
-            {metrics.verifiedPendingHandoverMatches.length} ready for pickup
-          </p>
-        </div>
-      </div>
-
-      {/* 4-Agent Pipeline Bar */}
-      <div className="mb-5">
-        <AgentPipelineBar
-          activeStage={pipelineStage}
-          isProcessing={isSubmitting || matchingItemId !== null || isVerifying}
-          hasError={Boolean(swarmError)}
-          failedStage={swarmError?.stageIndex ?? null}
-          errorLabel={swarmError?.agentStep ?? null}
-        />
-      </div>
-
-      {/* Main Layout: Workspace (8 cols) + Live Swarm Telemetry (4 cols) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="space-y-5 lg:col-span-8">
-          {/* Navigation Tabs */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/80 bg-slate-900/70 p-2">
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveTab('feed')}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  activeTab === 'feed'
-                    ? 'bg-sky-500 text-slate-950 shadow'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                Campus Feed ({metrics.totalItems})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('matches')}
-                className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  activeTab === 'matches'
-                    ? 'bg-sky-500 text-slate-950 shadow'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                Matches &amp; Anti-Fraud Gate
-                {metrics.matchesTabBadgeCount > 0 && (
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                      activeTab === 'matches'
-                        ? 'bg-slate-950 text-sky-300'
-                        : metrics.actionRequiredMatches.length > 0
-                          ? 'bg-amber-500/20 text-amber-300'
-                          : 'bg-slate-700 text-slate-200'
-                    }`}
-                  >
-                    {metrics.matchesTabBadgeCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('report')}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
-                  activeTab === 'report'
-                    ? 'bg-sky-500 text-slate-950 shadow'
-                    : 'text-slate-300 hover:bg-slate-800'
-                }`}
-              >
-                + Report Lost / Found
-              </button>
+      <main>
+        {/* KPI Row — Driven by unified selectDashboardMetrics selector */}
+        <section aria-labelledby="kpi-summary-heading" className="mb-4">
+          <h2 id="kpi-summary-heading" className="sr-only">
+            Campus Lost and Found Summary Metrics
+          </h2>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                <span>Campus Items Indexed</span>
+                <Layers className="h-4 w-4 text-sky-400" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-2xl font-bold text-white">{metrics.totalItems}</p>
+              <p className="mt-0.5 text-xs text-slate-300">
+                {metrics.foundCount} Found • {metrics.lostCount} Lost
+              </p>
             </div>
 
-            {activeTab === 'feed' && (
-              <div className="flex flex-wrap gap-1">
-                {(['ALL', 'FOUND', 'LOST', 'MATCH_FOUND', 'VERIFIED', 'RECOVERED'] as FilterType[]).map(
-                  (f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      onClick={() => setFilter(f)}
-                      className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold transition ${
-                        filter === f
-                          ? 'bg-slate-700 text-white'
-                          : 'text-slate-400 hover:bg-slate-800/70 hover:text-slate-200'
+            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                <span>Swarm Matches (&gt;65%)</span>
+                <Radar className="h-4 w-4 text-violet-400" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-2xl font-bold text-white">{metrics.highConfidenceCount}</p>
+              <p className="mt-0.5 text-xs text-slate-300">
+                {metrics.actionRequiredMatches.length} awaiting action
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                <span>Anti-Fraud Challenges</span>
+                <ShieldCheck className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-2xl font-bold text-white">{metrics.challengesCount}</p>
+              <p className="mt-0.5 text-xs text-slate-300">2-clue semantic ownership checks</p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4">
+              <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                <span>Verified / Recovered Cases</span>
+                <PackageCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+              </div>
+              <p className="mt-1 text-2xl font-bold text-white">
+                {metrics.verifiedOrRecoveredCasesCount}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-300">
+                {metrics.recoveredMatches.length} completed •{' '}
+                {metrics.verifiedPendingHandoverMatches.length} ready for pickup
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* 4-Agent Pipeline Bar */}
+        <div className="mb-5">
+          <AgentPipelineBar
+            activeStage={pipelineStage}
+            isProcessing={isSubmitting || matchingItemId !== null || isVerifying}
+            hasError={Boolean(swarmError)}
+            failedStage={swarmError?.stageIndex ?? null}
+            errorLabel={swarmError?.agentStep ?? null}
+          />
+        </div>
+
+        {/* Main Layout: Workspace (8 cols) + Live Swarm Telemetry (4 cols) */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="space-y-5 lg:col-span-8">
+            {/* Navigation Tabs */}
+            <nav
+              aria-label="Dashboard sections"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-700/80 bg-slate-900/80 p-2"
+            >
+              <div role="tablist" aria-label="Workspace views" className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'feed'}
+                  onClick={() => setActiveTab('feed')}
+                  className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                    activeTab === 'feed'
+                      ? 'bg-sky-400 text-slate-950 shadow'
+                      : 'text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  Campus Feed ({metrics.totalItems})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'matches'}
+                  onClick={() => setActiveTab('matches')}
+                  className={`flex min-h-[40px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                    activeTab === 'matches'
+                      ? 'bg-sky-400 text-slate-950 shadow'
+                      : 'text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  <span>Matches &amp; Anti-Fraud Gate</span>
+                  {metrics.matchesTabBadgeCount > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-bold ${
+                        activeTab === 'matches'
+                          ? 'bg-slate-950 text-sky-300'
+                          : metrics.actionRequiredMatches.length > 0
+                            ? 'bg-amber-400/20 text-amber-200'
+                            : 'bg-slate-700 text-slate-100'
                       }`}
                     >
-                      {f.replace('_', ' ')}
-                    </button>
-                  )
-                )}
+                      {metrics.matchesTabBadgeCount}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'report'}
+                  onClick={() => setActiveTab('report')}
+                  className={`min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold transition sm:text-sm ${
+                    activeTab === 'report'
+                      ? 'bg-sky-400 text-slate-950 shadow'
+                      : 'text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  + Report Lost / Found
+                </button>
               </div>
-            )}
-          </div>
+
+              {activeTab === 'feed' && (
+                <div role="group" aria-label="Filter items by status" className="flex flex-wrap gap-1.5">
+                  {(['ALL', 'FOUND', 'LOST', 'MATCH_FOUND', 'VERIFIED', 'RECOVERED'] as FilterType[]).map(
+                    (f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        aria-pressed={filter === f}
+                        onClick={() => setFilter(f)}
+                        className={`min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                          filter === f
+                            ? 'bg-slate-200 text-slate-950'
+                            : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                        }`}
+                      >
+                        {f.replace('_', ' ')}
+                      </button>
+                    )
+                  )}
+                </div>
+              )}
+            </nav>
 
           {/* Tab Content */}
           {loading ? (
@@ -666,35 +686,49 @@ export default function FindSwarmDashboard() {
               defaultEmail={user?.email || ''}
             />
           ) : activeTab === 'matches' ? (
-            <MatchVerificationPanel
-              matches={metrics.allMatches}
-              challenges={state?.challenges || []}
-              onVerifyAnswers={handleVerifyAnswers}
-              onConfirmRecover={handleConfirmRecover}
-              onOpenVerifiedModal={(matchId) => setVerifiedModalMatchId(matchId)}
-              isVerifying={isVerifying}
-            />
+            <section aria-labelledby="matches-heading">
+              <h2 id="matches-heading" className="sr-only">
+                Matches and Anti-Fraud Verification Gates
+              </h2>
+              <MatchVerificationPanel
+                matches={metrics.allMatches}
+                challenges={state?.challenges || []}
+                onVerifyAnswers={handleVerifyAnswers}
+                onConfirmRecover={handleConfirmRecover}
+                onOpenVerifiedModal={(matchId) => setVerifiedModalMatchId(matchId)}
+                isVerifying={isVerifying}
+              />
+            </section>
           ) : (
-            <div className="space-y-4">
-              {/* Search Bar for Lost & Found Items */}
+            <section aria-labelledby="campus-feed-heading" className="space-y-4">
+              <h2 id="campus-feed-heading" className="sr-only">
+                Campus Lost and Found Feed
+              </h2>
+              {/* Search Bar with explicit accessible label */}
               <div className="relative">
-                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-500" />
+                <label htmlFor="campus-feed-search" className="sr-only">
+                  Search lost or found items by name, location, color, or category
+                </label>
+                <Search
+                  className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400"
+                  aria-hidden="true"
+                />
                 <input
-                  type="text"
+                  id="campus-feed-search"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search lost or found items by name, location, color, or category..."
-                  aria-label="Search lost or found items"
-                  className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2 pl-10 pr-9 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-600 bg-slate-900/90 py-2.5 pl-10 pr-10 text-sm text-white placeholder-slate-400 focus:border-sky-400 focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     onClick={() => setSearchQuery('')}
-                    aria-label="Clear search"
-                    className="absolute right-2.5 top-2 rounded-md p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    aria-label="Clear search query"
+                    className="absolute right-2.5 top-2 rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </div>
@@ -722,19 +756,20 @@ export default function FindSwarmDashboard() {
                 ))}
               </div>
               {filteredItems.length === 0 && (
-                <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
-                  No campus items match the selected filter.
+                <div className="rounded-2xl border border-dashed border-slate-700 p-8 text-center text-sm text-slate-300">
+                  No campus items match your current filter or search query.
                 </div>
               )}
-            </div>
+            </section>
           )}
-        </div>
+          </div>
 
-        {/* Right Sidebar: Live Agent Logs */}
-        <div className="lg:col-span-4">
-          <AgentLogFeed logs={state?.agent_logs || []} />
+          {/* Right Sidebar: Live Agent Logs */}
+          <div className="lg:col-span-4">
+            <AgentLogFeed logs={state?.agent_logs || []} />
+          </div>
         </div>
-      </div>
+      </main>
 
       {/* Verification Success Modal revealing private 4-digit PIN & Complete Handover action */}
       {verifiedModalMatchId && (() => {

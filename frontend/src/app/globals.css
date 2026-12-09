@@ -8,13 +8,27 @@
 
 body {
   background-color: #060b16;
-  color: #e2e8f0;
+  color: #f1f5f9;
+  overflow-x: hidden;
+  font-size: 16px;
+  line-height: 1.5;
   background-image:
     radial-gradient(circle at 15% 10%, rgba(14, 165, 233, 0.12), transparent 36%),
     radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.09), transparent 32%),
     linear-gradient(rgba(148, 163, 184, 0.03) 1px, transparent 1px),
     linear-gradient(90deg, rgba(148, 163, 184, 0.03) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+}
+
+@layer base {
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #38bdf8;
+    outline-offset: 2px;
+  }
 }
 
 ::-webkit-scrollbar {
