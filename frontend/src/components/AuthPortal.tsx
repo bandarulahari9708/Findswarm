@@ -17,9 +17,8 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { AuthUser } from '@/types/findswarm';
+import { apiRequest } from '@/lib/apiClient';
 import { validateEmailAddress, validateStrongPassword } from '@/lib/authValidation';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
@@ -86,15 +85,10 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
           setLoading(false);
           return;
         }
-        const res = await fetch(`${API_BASE}/api/auth/login`, {
+        const data = await apiRequest<{ user: AuthUser; token: string }>('/api/auth/login', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email: cleanEmail, password }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || 'Invalid email or password.');
-        }
         onAuthenticated(data.user, data.token);
       } else if (mode === 'signup') {
         if (!fullName.trim()) {
@@ -113,31 +107,32 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
           setLoading(false);
           return;
         }
-        const res = await fetch(`${API_BASE}/api/auth/signup`, {
+        const data = await apiRequest<{ user: AuthUser; token: string }>('/api/auth/signup', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             fullName: fullName.trim(),
             email: cleanEmail,
             password,
           }),
         });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(data.error || 'Unable to create account.');
-        }
         onAuthenticated(data.user, data.token);
       } else if (mode === 'forgot') {
         if (resetStep === 'request') {
-          const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email: cleanEmail }),
-          });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data.error || 'Failed to generate recovery code.');
+          if (!fullName.trim()) {
+            setErrorMsg('Please enter your registered full name.');
+            setLoading(false);
+            return;
           }
+          const data = await apiRequest<{ resetCode?: string; message?: string }>(
+            '/api/auth/forgot-password',
+            {
+              method: 'POST',
+              body: JSON.stringify({
+                email: cleanEmail,
+                fullName: fullName.trim(),
+              }),
+            }
+          );
           setIssuedCode(data.resetCode || null);
           setResetCode(data.resetCode || '');
           setResetStep('confirm');
@@ -156,19 +151,14 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
             setLoading(false);
             return;
           }
-          const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+          const data = await apiRequest<{ message?: string }>('/api/auth/reset-password', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email: cleanEmail,
               resetCode: resetCode.trim(),
               newPassword: password,
             }),
           });
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            throw new Error(data.error || 'Failed to reset password.');
-          }
           setMode('login');
           setResetStep('request');
           setIssuedCode(null);
@@ -328,13 +318,13 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                 : mode === 'signup'
                   ? 'Register with a valid email address and strong password.'
                   : resetStep === 'request'
-                    ? 'Enter your registered email to generate a 6-digit password recovery code.'
+                    ? 'Enter your registered full name and email to generate a 6-digit recovery code.'
                     : 'Enter the 6-digit recovery code and choose a new password.'}
             </p>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
+            {(mode === 'signup' || (mode === 'forgot' && resetStep === 'request')) && (
               <div>
                 <label
                   htmlFor="auth-fullname"
@@ -351,6 +341,9 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                     id="auth-fullname"
                     type="text"
                     required
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'auth-form-error' : undefined}
                     autoComplete="name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
@@ -377,6 +370,9 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                   id="auth-email"
                   type="email"
                   required
+                  aria-required="true"
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={errorMsg ? 'auth-form-error' : undefined}
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -407,6 +403,9 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                   inputMode="numeric"
                   maxLength={6}
                   required
+                  aria-required="true"
+                  aria-invalid={Boolean(errorMsg)}
+                  aria-describedby={errorMsg ? 'auth-form-error' : undefined}
                   value={resetCode}
                   onChange={(e) => setResetCode(e.target.value)}
                   placeholder="Enter 6-digit code"
@@ -443,6 +442,9 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                     id="auth-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'auth-form-error' : undefined}
                     autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
@@ -487,6 +489,9 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
                     id="auth-confirm-password"
                     type={showPassword ? 'text' : 'password'}
                     required
+                    aria-required="true"
+                    aria-invalid={Boolean(errorMsg)}
+                    aria-describedby={errorMsg ? 'auth-form-error' : undefined}
                     autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
@@ -499,6 +504,7 @@ export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
 
             {errorMsg && (
               <div
+                id="auth-form-error"
                 role="alert"
                 className="flex items-start gap-2 rounded-xl border border-rose-500/50 bg-rose-950/60 px-3.5 py-3 text-sm text-rose-100"
               >

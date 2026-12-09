@@ -214,14 +214,14 @@ function evaluateAnswersFallback(challenge, answers) {
     98,
     Math.round((totalHitRatio / Math.max(1, clues.length)) * 100)
   );
-  const verified = normalizedScore >= 55;
+  const verified = normalizedScore >= 65;
 
   return {
     verified,
     score: normalizedScore,
     feedback: verified
       ? `Ownership verified (${normalizedScore}% semantic clue alignment across: ${matchedClues.join(', ') || 'visual attributes'}). Proceeding to secure handover.`
-      : `Verification failed (${normalizedScore}% match; minimum 55% required). Your answers did not sufficiently match the hidden item markers or secondary contents.`,
+      : `Verification failed (${normalizedScore}% match; minimum 65% required). Your answers did not sufficiently match the hidden item markers or secondary contents.`,
   };
 }
 

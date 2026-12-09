@@ -113,11 +113,19 @@ test('Auth API: signup, validation errors, login, forgot/reset password, and /me
   });
   assert.equal(badLogin.status, 401);
 
-  // Forgot password -> 6-digit code
+  // Forgot password with mismatched fullName -> 403
+  const mismatchForgotRes = await fetch(`${baseUrl}/api/auth/forgot-password`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, fullName: 'Wrong Name' }),
+  });
+  assert.equal(mismatchForgotRes.status, 403);
+
+  // Forgot password with matching fullName -> 6-digit code
   const forgotRes = await fetch(`${baseUrl}/api/auth/forgot-password`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email }),
+    body: JSON.stringify({ email, fullName: 'Automated Tester' }),
   });
   assert.equal(forgotRes.status, 200);
   const forgotBody = await forgotRes.json();

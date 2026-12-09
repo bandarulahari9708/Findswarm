@@ -12,9 +12,8 @@ import {
   Loader2,
   ArrowLeft,
 } from 'lucide-react';
+import { apiRequest } from '@/lib/apiClient';
 import { validateEmailAddress, validateStrongPassword } from '@/lib/authValidation';
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -49,17 +48,14 @@ export default function ResetPasswordPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+      await apiRequest('/api/auth/reset-password', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           resetCode: resetCode.trim(),
           newPassword: password,
         }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'Failed to update password.');
       setSuccessMsg('Password updated successfully! Redirecting to FindSwarm AI...');
       setTimeout(() => router.push('/'), 1400);
     } catch (err: unknown) {

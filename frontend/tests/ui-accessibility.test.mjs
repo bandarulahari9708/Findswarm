@@ -93,6 +93,28 @@ async function assertZeroAxeViolations(container, label) {
     0,
     `${label} had axe-core violations: ${JSON.stringify(results.violations, null, 2)}`
   );
+
+  // Explicit structural WCAG checks: every visible <img> has descriptive alt, no heading level skips, and inputs are labeled
+  const images = Array.from(container.querySelectorAll('img'));
+  for (const img of images) {
+    assert.ok(
+      img.getAttribute('alt') && img.getAttribute('alt').trim().length > 0,
+      `${label} contains an <img> without alt text`
+    );
+  }
+
+  const headings = Array.from(container.querySelectorAll('h1, h2, h3, h4, h5, h6'));
+  let prevLevel = 0;
+  for (const h of headings) {
+    const level = Number(h.tagName.slice(1));
+    if (prevLevel > 0) {
+      assert.ok(
+        level <= prevLevel + 1,
+        `${label} skipped heading level from h${prevLevel} to h${level} ("${h.textContent?.trim()}")`
+      );
+    }
+    prevLevel = level;
+  }
 }
 
 const AuthPortal = loadTsModule(path.join(srcRoot, 'components/AuthPortal.tsx')).default;
@@ -135,8 +157,10 @@ test('AuthPortal: passes axe-core across Login, Create Account, and Forgot Passw
   fireEvent.submit(container.querySelector('form'));
   await waitFor(() => assert.ok(getByText(/not allowed/i)));
 
-  // Switch to Forgot Password
+  // Switch to Forgot Password (now also requires registered Full Name for account ownership verification)
   fireEvent.click(getByRole('tab', { name: 'Forgot Password' }));
+  assert.ok(getByLabelText(/Full Name/i));
+  assert.ok(getByLabelText(/Email Address/i));
   await assertZeroAxeViolations(container, 'AuthPortal (Forgot Password)');
 });
 

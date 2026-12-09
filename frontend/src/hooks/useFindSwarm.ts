@@ -1,10 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { apiRequest } from '@/lib/apiClient';
 import { selectDashboardMetrics } from '@/lib/metricsSelector';
-import type { AgentLogEntry, AuthUser, SwarmState } from '@/types/findswarm';
+import type { AgentLogEntry, AuthUser, MatchRecord, SwarmState, VerificationChallenge } from '@/types/findswarm';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 const TOKEN_STORAGE_KEY = 'findswarm_auth_token';
 
 export interface SwarmErrorState {
@@ -46,11 +46,10 @@ export function useFindSwarm() {
       return;
     }
 
-    fetch(`${API_BASE}/api/auth/me`, {
+    apiRequest<{ user?: AuthUser }>('/api/auth/me', {
       headers: { Authorization: `Bearer ${token}` },
       cache: 'no-store',
     })
-      .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data?.user) {
           setUser(data.user);
@@ -59,7 +58,7 @@ export function useFindSwarm() {
         }
       })
       .catch(() => {
-        // Keep unauthenticated until verified
+        window.localStorage.removeItem(TOKEN_STORAGE_KEY);
       })
       .finally(() => {
         setAuthChecking(false);
@@ -98,9 +97,7 @@ export function useFindSwarm() {
 
   const fetchState = useCallback(async () => {
     try {
-      const res = await fetch(`${API_BASE}/api/state`, { cache: 'no-store' });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data: SwarmState = await res.json();
+      const data = await apiRequest<SwarmState>('/api/state', { cache: 'no-store' });
       setState(data);
       setSwarmError(null);
     } catch {
@@ -162,20 +159,17 @@ export function useFindSwarm() {
         const stageTimer1 = setTimeout(() => setPipelineStage(2), 350);
         const stageTimer2 = setTimeout(() => setPipelineStage(3), 750);
 
-        const res = await fetch(`${API_BASE}/api/items/submit`, {
-          method: 'POST',
-          body: formData,
-        });
+        const data = await apiRequest<{ verificationChallenge?: VerificationChallenge | null }>(
+          '/api/items/submit',
+          {
+            method: 'POST',
+            body: formData,
+          }
+        );
 
         clearTimeout(stageTimer1);
         clearTimeout(stageTimer2);
 
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || 'Failed to submit item report.');
-        }
-
-        const data = await res.json();
         await fetchState();
 
         if (data.verificationChallenge) {
@@ -219,14 +213,11 @@ export function useFindSwarm() {
       ]);
       try {
         setTimeout(() => setPipelineStage(2), 250);
-        const res = await fetch(`${API_BASE}/api/items/match/${itemId}`, {
-          method: 'POST',
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(errBody.error || `Matcher service returned HTTP ${res.status}.`);
-        }
-        const data = await res.json();
+        const data = await apiRequest<{
+          state?: SwarmState;
+          matches?: MatchRecord[];
+          verificationChallenge?: VerificationChallenge | null;
+        }>(`/api/items/match/${itemId}`, { method: 'POST' });
         if (data.state) {
           setState(data.state);
         } else {
@@ -266,19 +257,13 @@ export function useFindSwarm() {
         },
       ]);
       try {
-        const res = await fetch(`${API_BASE}/api/items/verify`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ matchId, answers }),
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(
-            errBody.error ||
-              `Verification service failed (HTTP ${res.status}). Check your connection and retry.`
-          );
-        }
-        const data = await res.json();
+        const data = await apiRequest<{ state?: SwarmState; verified?: boolean }>(
+          '/api/items/verify',
+          {
+            method: 'POST',
+            body: JSON.stringify({ matchId, answers }),
+          }
+        );
         if (data.state) {
           setState(data.state);
         } else {
@@ -308,12 +293,13 @@ export function useFindSwarm() {
 
   const handleConfirmRecover = useCallback(async (matchId: string, pin: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/items/recover`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ matchId, pin }),
-      });
-      const data = await res.json();
+      const data = await apiRequest<{ state?: SwarmState; recovered?: boolean; error?: string }>(
+        '/api/items/recover',
+        {
+          method: 'POST',
+          body: JSON.stringify({ matchId, pin }),
+        }
+      );
       if (data.state) {
         setState(data.state);
       }
@@ -321,17 +307,20 @@ export function useFindSwarm() {
         setPipelineStage(4);
       }
       return { recovered: Boolean(data.recovered), error: data.error };
-    } catch {
-      return { recovered: false, error: 'Network error confirming handover.' };
+    } catch (err: unknown) {
+      return {
+        recovered: false,
+        error: err instanceof Error ? err.message : 'Network error confirming handover.',
+      };
     }
   }, []);
 
   const handleResetDemo = useCallback(async () => {
     setSwarmError(null);
     try {
-      const res = await fetch(`${API_BASE}/api/demo/reset`, { method: 'POST' });
-      if (!res.ok) throw new Error(`Reset failed (HTTP ${res.status}).`);
-      const data = await res.json();
+      const data = await apiRequest<{ state?: SwarmState }>('/api/demo/reset', {
+        method: 'POST',
+      });
       if (data.state) {
         setState(data.state);
       }

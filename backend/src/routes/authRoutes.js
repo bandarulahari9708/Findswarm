@@ -4,7 +4,7 @@ import { getSupabaseClient } from '../utils/supabaseClient.js';
 
 const router = express.Router();
 
-// In-memory fallback map for offline/sandboxed tests when Supabase isn't reachable
+// In-memory fallback map for isolated/offline test execution
 const localUsers = new Map();
 
 const BLOCKED_DUMMY_DOMAINS = new Set([
@@ -30,7 +30,7 @@ function getTokenSecret() {
 function validateEmail(rawEmail) {
   const email = String(rawEmail || '').trim().toLowerCase();
   const regex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
-  if (!regex.test(email)) {
+  if (!regex.test(email) || email.length > 254) {
     return { valid: false, error: 'Please enter a valid email address (e.g. name@gmail.com).' };
   }
   const domain = email.split('@')[1];
@@ -45,8 +45,8 @@ function validateEmail(rawEmail) {
 
 function validatePassword(password) {
   const pwd = String(password || '');
-  if (pwd.length < 8) {
-    return 'Password must be at least 8 characters long.';
+  if (pwd.length < 8 || pwd.length > 128) {
+    return 'Password must be between 8 and 128 characters long.';
   }
   if (!/[A-Z]/.test(pwd) || !/[a-z]/.test(pwd) || !/[0-9]/.test(pwd)) {
     return 'Password must include uppercase, lowercase, and at least one number.';
@@ -67,6 +67,18 @@ function verifyPassword(password, storedHash) {
   const keyBuf = Buffer.from(keyHex, 'hex');
   if (derived.length !== keyBuf.length) return false;
   return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+function hashResetCode(code) {
+  return crypto.createHash('sha256').update(String(code)).digest('hex');
+}
+
+function verifyResetCodeHash(code, storedHash) {
+  if (!storedHash || !/^[a-f0-9]{64}$/.test(storedHash)) return false;
+  const candidateBuf = Buffer.from(hashResetCode(code), 'hex');
+  const storedBuf = Buffer.from(storedHash, 'hex');
+  if (candidateBuf.length !== storedBuf.length) return false;
+  return crypto.timingSafeEqual(candidateBuf, storedBuf);
 }
 
 function signSessionToken(user) {
@@ -144,7 +156,7 @@ async function saveUser(userRow) {
         .upsert(userRow, { onConflict: 'email' });
       if (error) throw error;
     } catch (err) {
-      console.warn('[Auth] Supabase user save warning:', err?.message || err);
+      console.warn('[Auth] Supabase user save warning:', err?.message || 'sync error');
     }
   }
 }
@@ -152,12 +164,12 @@ async function saveUser(userRow) {
 /**
  * POST /api/auth/signup
  */
-router.post('/signup', async (req, res) => {
+router.post('/signup', async (req, res, next) => {
   try {
     const { fullName, campusId, email: rawEmail, password } = req.body || {};
     const name = String(fullName || '').trim();
-    if (!name) {
-      return res.status(400).json({ error: 'Full name is required.' });
+    if (!name || name.length > 100) {
+      return res.status(400).json({ error: 'Full name is required (max 100 characters).' });
     }
 
     const emailCheck = validateEmail(rawEmail);
@@ -198,15 +210,14 @@ router.post('/signup', async (req, res) => {
       token,
     });
   } catch (err) {
-    console.error('Signup error:', err);
-    return res.status(500).json({ error: 'Unable to create account right now.' });
+    return next(err);
   }
 });
 
 /**
  * POST /api/auth/login
  */
-router.post('/login', async (req, res) => {
+router.post('/login', async (req, res, next) => {
   try {
     const { email: rawEmail, password } = req.body || {};
     const emailCheck = validateEmail(rawEmail);
@@ -228,27 +239,34 @@ router.post('/login', async (req, res) => {
       token,
     });
   } catch (err) {
-    console.error('Login error:', err);
-    return res.status(500).json({ error: 'Login failed. Please try again.' });
+    return next(err);
   }
 });
 
 /**
  * POST /api/auth/forgot-password
- * Generates a 6-digit recovery code valid for 15 minutes with zero SMTP rate limits.
+ * Verifies account ownership via registered fullName + email, stores a SHA-256
+ * hashed recovery code (15-min TTL) in Postgres, and issues the reset code.
  */
-router.post('/forgot-password', async (req, res) => {
+router.post('/forgot-password', async (req, res, next) => {
   try {
-    const { email: rawEmail } = req.body || {};
+    const { email: rawEmail, fullName } = req.body || {};
     const emailCheck = validateEmail(rawEmail);
     if (!emailCheck.valid) {
       return res.status(400).json({ error: emailCheck.error });
     }
 
+    const claimedName = String(fullName || '').trim().toLowerCase();
+    if (!claimedName) {
+      return res.status(400).json({
+        error: 'Please enter your registered full name to verify your account identity.',
+      });
+    }
+
     const user = await findUserByEmail(emailCheck.email);
-    if (!user) {
-      return res.status(404).json({
-        error: 'No registered account found for that email address. Please create an account first.',
+    if (!user || user.full_name.trim().toLowerCase() !== claimedName) {
+      return res.status(403).json({
+        error: 'Account details do not match a registered FindSwarm account.',
       });
     }
 
@@ -257,7 +275,7 @@ router.post('/forgot-password', async (req, res) => {
 
     const updated = {
       ...user,
-      reset_token: resetCode,
+      reset_token: hashResetCode(resetCode),
       reset_expires_at: expiresAt,
       updated_at: new Date().toISOString(),
     };
@@ -268,25 +286,24 @@ router.post('/forgot-password', async (req, res) => {
       email: user.email,
       resetCode,
       expiresAt,
-      message: `Recovery code issued for ${user.email}. Enter the 6-digit code below to set your new password.`,
+      message: `Identity verified for ${user.email}. Enter the 6-digit recovery code below to set a new password.`,
     });
   } catch (err) {
-    console.error('Forgot password error:', err);
-    return res.status(500).json({ error: 'Failed to issue password recovery code.' });
+    return next(err);
   }
 });
 
 /**
  * POST /api/auth/reset-password
  */
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', async (req, res, next) => {
   try {
     const { email: rawEmail, resetCode, newPassword } = req.body || {};
     const emailCheck = validateEmail(rawEmail);
     if (!emailCheck.valid) {
       return res.status(400).json({ error: emailCheck.error });
     }
-    if (!resetCode || String(resetCode).trim().length !== 6) {
+    if (!resetCode || !/^\d{6}$/.test(String(resetCode).trim())) {
       return res.status(400).json({ error: 'Please enter the 6-digit recovery code.' });
     }
 
@@ -296,7 +313,7 @@ router.post('/reset-password', async (req, res) => {
     }
 
     const user = await findUserByEmail(emailCheck.email);
-    if (!user || !user.reset_token || user.reset_token !== String(resetCode).trim()) {
+    if (!user || !verifyResetCodeHash(String(resetCode).trim(), user.reset_token)) {
       return res.status(400).json({ error: 'Invalid or expired recovery code.' });
     }
 
@@ -318,8 +335,7 @@ router.post('/reset-password', async (req, res) => {
       message: 'Password updated successfully! You can now sign in with your new password.',
     });
   } catch (err) {
-    console.error('Reset password error:', err);
-    return res.status(500).json({ error: 'Failed to update password.' });
+    return next(err);
   }
 });
 
