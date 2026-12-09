@@ -88,6 +88,13 @@ export interface AgentLogEntry {
   matchId?: string | null;
 }
 
+export interface AuthUser {
+  id: string;
+  email: string;
+  fullName: string;
+  campusId?: string | null;
+}
+
 export interface SwarmState {
   lostItems: CampusItem[];
   foundItems: CampusItem[];

@@ -29,6 +29,7 @@ import {
   evaluateVerificationAnswers,
 } from './agents/verifierAgent.js';
 import { runRecoveryAgent, confirmHandover } from './agents/recoveryAgent.js';
+import authRoutes from './routes/authRoutes.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -44,6 +45,7 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 app.use('/uploads', express.static(uploadsDir));
+app.use('/api/auth', authRoutes);
 
 let hydrationPromise = null;
 async function ensureHydrated() {

@@ -1,49 +1,32 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Radar, Lock, KeyRound, CheckCircle2, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
-import { getSupabaseBrowserClient } from '@/lib/supabase';
+import { Radar, Mail, Lock, KeyRound, CheckCircle2, AlertCircle, Loader2, ArrowLeft } from 'lucide-react';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 export default function ResetPasswordPage() {
   const router = useRouter();
+  const [email, setEmail] = useState('');
+  const [resetCode, setResetCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setErrorMsg('Supabase client is unavailable.');
-      return;
-    }
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'PASSWORD_RECOVERY' || session) {
-        setReady(true);
-      }
-    });
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) {
-        setReady(true);
-      }
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, []);
 
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    if (
+      password.length < 8 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password)
+    ) {
       setErrorMsg('Password must be 8+ characters with uppercase, lowercase, and at least one number.');
       return;
     }
@@ -52,15 +35,21 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
     setLoading(true);
     try {
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) throw error;
+      const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          resetCode: resetCode.trim(),
+          newPassword: password,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Failed to update password.');
       setSuccessMsg('Password updated successfully! Redirecting to FindSwarm AI...');
-      setTimeout(() => router.push('/'), 1500);
+      setTimeout(() => router.push('/'), 1400);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Failed to update password.');
     } finally {
@@ -77,17 +66,41 @@ export default function ResetPasswordPage() {
           </div>
           <div>
             <h1 className="text-base font-bold text-white">FindSwarm AI</h1>
-            <p className="text-xs text-slate-400">Set New Account Password</p>
+            <p className="text-xs text-slate-400">Reset Account Password</p>
           </div>
         </div>
 
-        {!ready && !successMsg && (
-          <div className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
-            Open this page using the password reset link sent to your email to verify your recovery session.
+        <form onSubmit={handleReset} className="space-y-3.5">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-300">Email Address</label>
+            <div className="relative">
+              <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="yourname@gmail.com"
+                className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+              />
+            </div>
           </div>
-        )}
 
-        <form onSubmit={handleReset} className="space-y-4">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-slate-300">
+              6-Digit Recovery Code
+            </label>
+            <input
+              type="text"
+              maxLength={6}
+              required
+              value={resetCode}
+              onChange={(e) => setResetCode(e.target.value)}
+              placeholder="123456"
+              className="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3 py-2 font-mono text-sm tracking-widest text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+            />
+          </div>
+
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-300">New Password</label>
             <div className="relative">
@@ -97,7 +110,7 @@ export default function ResetPasswordPage() {
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 6 characters"
+                placeholder="8+ chars, uppercase, lowercase, number"
                 className="w-full rounded-xl border border-slate-700 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
               />
             </div>
@@ -136,7 +149,7 @@ export default function ResetPasswordPage() {
 
           <button
             type="submit"
-            disabled={loading || !ready}
+            disabled={loading}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 py-2.5 text-xs font-bold text-white transition hover:from-sky-400 hover:to-indigo-500 disabled:opacity-50"
           >
             {loading ? (

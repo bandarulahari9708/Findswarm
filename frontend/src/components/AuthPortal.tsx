@@ -16,9 +16,15 @@ import {
   EyeOff,
   Sparkles,
 } from 'lucide-react';
-import { getSupabaseBrowserClient } from '@/lib/supabase';
+import type { AuthUser } from '@/types/findswarm';
+
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
+
+interface AuthPortalProps {
+  onAuthenticated: (user: AuthUser, token: string) => void;
+}
 
 const BLOCKED_DUMMY_DOMAINS = new Set([
   'example.com',
@@ -54,13 +60,16 @@ function validateStrongPassword(password: string): string | null {
   return null;
 }
 
-export default function AuthPortal() {
+export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {
   const [mode, setMode] = useState<AuthMode>('login');
   const [fullName, setFullName] = useState('');
   const [campusId, setCampusId] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetStep, setResetStep] = useState<'request' | 'confirm'>('request');
+  const [resetCode, setResetCode] = useState('');
+  const [issuedCode, setIssuedCode] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -68,6 +77,9 @@ export default function AuthPortal() {
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode);
+    setResetStep('request');
+    setResetCode('');
+    setIssuedCode(null);
     setErrorMsg(null);
     setSuccessMsg(null);
   };
@@ -76,12 +88,6 @@ export default function AuthPortal() {
     e.preventDefault();
     setErrorMsg(null);
     setSuccessMsg(null);
-
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      setErrorMsg('Supabase authentication is not configured in environment variables.');
-      return;
-    }
 
     const cleanEmail = email.trim().toLowerCase();
     const emailError = validateEmailAddress(cleanEmail);
@@ -98,24 +104,16 @@ export default function AuthPortal() {
           setLoading(false);
           return;
         }
-        const { data, error } = await supabase.auth.signInWithPassword({
-          email: cleanEmail,
-          password,
+        const res = await fetch(`${API_BASE}/api/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: cleanEmail, password }),
         });
-        if (error) {
-          if (error.message.toLowerCase().includes('email not confirmed')) {
-            throw new Error(
-              'Your email is not verified yet. Please click the verification link sent to your inbox before signing in.'
-            );
-          }
-          if (error.message.toLowerCase().includes('invalid login credentials')) {
-            throw new Error('Invalid email or password.');
-          }
-          throw error;
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Invalid email or password.');
         }
-        if (!data.session) {
-          throw new Error('Authentication failed. Please verify your email and try again.');
-        }
+        onAuthenticated(data.user, data.token);
       } else if (mode === 'signup') {
         if (!fullName.trim()) {
           setErrorMsg('Please enter your full name.');
@@ -133,40 +131,71 @@ export default function AuthPortal() {
           setLoading(false);
           return;
         }
-        const { data, error } = await supabase.auth.signUp({
-          email: cleanEmail,
-          password,
-          options: {
-            emailRedirectTo:
-              typeof window !== 'undefined' ? `${window.location.origin}/` : undefined,
-            data: {
-              full_name: fullName.trim(),
-              campus_id: campusId.trim() || undefined,
-            },
-          },
+        const res = await fetch(`${API_BASE}/api/auth/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            fullName: fullName.trim(),
+            campusId: campusId.trim() || undefined,
+            email: cleanEmail,
+            password,
+          }),
         });
-        if (error) throw error;
-
-        if (data.user && !data.session) {
-          setSuccessMsg(
-            `Verification email sent to ${cleanEmail}. Confirm your email from your inbox, then sign in with your password.`
-          );
-          setMode('login');
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Unable to create account.');
+        }
+        onAuthenticated(data.user, data.token);
+      } else if (mode === 'forgot') {
+        if (resetStep === 'request') {
+          const res = await fetch(`${API_BASE}/api/auth/forgot-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: cleanEmail }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || 'Failed to generate recovery code.');
+          }
+          setIssuedCode(data.resetCode || null);
+          setResetCode(data.resetCode || '');
+          setResetStep('confirm');
           setPassword('');
           setConfirmPassword('');
+          setSuccessMsg(data.message || 'Recovery code issued. Enter your new password below.');
+        } else {
+          const pwdError = validateStrongPassword(password);
+          if (pwdError) {
+            setErrorMsg(pwdError);
+            setLoading(false);
+            return;
+          }
+          if (password !== confirmPassword) {
+            setErrorMsg('Passwords do not match.');
+            setLoading(false);
+            return;
+          }
+          const res = await fetch(`${API_BASE}/api/auth/reset-password`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: cleanEmail,
+              resetCode: resetCode.trim(),
+              newPassword: password,
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            throw new Error(data.error || 'Failed to reset password.');
+          }
+          setMode('login');
+          setResetStep('request');
+          setIssuedCode(null);
+          setResetCode('');
+          setPassword('');
+          setConfirmPassword('');
+          setSuccessMsg(data.message || 'Password updated! Please sign in.');
         }
-      } else if (mode === 'forgot') {
-        const redirectTo =
-          typeof window !== 'undefined'
-            ? `${window.location.origin}/reset-password`
-            : undefined;
-        const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
-          redirectTo,
-        });
-        if (error) throw error;
-        setSuccessMsg(
-          `Password reset link sent to ${cleanEmail}. Open the link in your inbox to set a new password.`
-        );
       }
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : 'Authentication request failed.');
@@ -197,8 +226,8 @@ export default function AuthPortal() {
               Autonomous 4-Agent Lost &amp; Found Verification
             </h2>
             <p className="mt-2.5 text-xs leading-relaxed text-slate-400">
-              Verified account access required. Sign in with your registered email and password
-              to report belongings, run Gemini multimodal matching, and unlock handover PINs.
+              Sign in with your registered email and password to report belongings, run Gemini
+              multimodal matching, and unlock your 4-digit handover PIN.
             </p>
 
             <div className="mt-6 space-y-2.5">
@@ -217,10 +246,10 @@ export default function AuthPortal() {
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 <div>
                   <p className="text-xs font-semibold text-slate-200">
-                    Verified Identity &amp; Anti-Fraud Gate
+                    Anti-Fraud Ownership Gate
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Email-verified accounts and hidden-clue quizzes protect all campus items.
+                    Hidden-clue quizzes protect all campus items before pickup PIN release.
                   </p>
                 </div>
               </div>
@@ -228,7 +257,7 @@ export default function AuthPortal() {
           </div>
 
           <div className="mt-6 border-t border-slate-800/80 pt-4 text-[11px] text-slate-500">
-            Protected by Supabase Email Verification &amp; RLS
+            Persisted in Supabase Postgres • Instant Signup &amp; Recovery
           </div>
         </div>
 
@@ -276,15 +305,17 @@ export default function AuthPortal() {
               {mode === 'login'
                 ? 'Sign in to FindSwarm AI'
                 : mode === 'signup'
-                  ? 'Create a verified account'
+                  ? 'Create your account'
                   : 'Reset your password'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-400">
               {mode === 'login'
                 ? 'Enter your email and password to open the FindSwarm AI dashboard.'
                 : mode === 'signup'
-                  ? 'Use a real email address (e.g. Gmail) and a strong password; email verification is required.'
-                  : 'Enter your registered email and we will send a secure password reset link.'}
+                  ? 'Register with a valid email address and strong password — instant access, no email rate limits.'
+                  : resetStep === 'request'
+                    ? 'Enter your registered email to generate a 6-digit password recovery code.'
+                    : 'Enter the 6-digit recovery code and choose a new password.'}
             </p>
           </div>
 
@@ -324,7 +355,7 @@ export default function AuthPortal() {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
-                Valid Email Address *
+                Email Address *
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
@@ -339,10 +370,36 @@ export default function AuthPortal() {
               </div>
             </div>
 
-            {mode !== 'forgot' && (
+            {mode === 'forgot' && resetStep === 'confirm' && (
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-xs font-medium text-slate-300">Password *</label>
+                  <label className="text-xs font-medium text-slate-300">
+                    6-Digit Recovery Code *
+                  </label>
+                  {issuedCode && (
+                    <span className="rounded bg-sky-500/15 px-2 py-0.5 font-mono text-[11px] font-bold text-sky-300">
+                      Code: {issuedCode}
+                    </span>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  maxLength={6}
+                  required
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                  placeholder="6-digit code"
+                  className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 font-mono text-sm tracking-widest text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                />
+              </div>
+            )}
+
+            {(mode !== 'forgot' || resetStep === 'confirm') && (
+              <div>
+                <div className="mb-1 flex items-center justify-between">
+                  <label className="text-xs font-medium text-slate-300">
+                    {mode === 'forgot' ? 'New Password *' : 'Password *'}
+                  </label>
                   {mode === 'login' && (
                     <button
                       type="button"
@@ -361,9 +418,9 @@ export default function AuthPortal() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={
-                      mode === 'signup'
-                        ? '8+ chars with uppercase, lowercase & number'
-                        : 'Enter your account password'
+                      mode === 'login'
+                        ? 'Enter your password'
+                        : '8+ chars with uppercase, lowercase & number'
                     }
                     className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-10 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                   />
@@ -379,7 +436,7 @@ export default function AuthPortal() {
               </div>
             )}
 
-            {mode === 'signup' && (
+            {(mode === 'signup' || (mode === 'forgot' && resetStep === 'confirm')) && (
               <div>
                 <label className="mb-1 block text-xs font-medium text-slate-300">
                   Confirm Password *
@@ -420,15 +477,17 @@ export default function AuthPortal() {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Verifying...
+                  Processing...
                 </>
               ) : (
                 <>
                   {mode === 'login'
                     ? 'Sign In'
                     : mode === 'signup'
-                      ? 'Create Verified Account'
-                      : 'Send Password Reset Link'}
+                      ? 'Create Account'
+                      : resetStep === 'request'
+                        ? 'Get Recovery Code'
+                        : 'Update Password'}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
@@ -449,7 +508,7 @@ export default function AuthPortal() {
               </>
             ) : (
               <>
-                Already have a verified account?{' '}
+                Already have an account?{' '}
                 <button
                   type="button"
                   onClick={() => switchMode('login')}

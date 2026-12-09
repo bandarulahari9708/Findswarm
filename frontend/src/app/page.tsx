@@ -14,23 +14,22 @@ import {
   UserCheck,
   Loader2,
 } from 'lucide-react';
-import type { User } from '@supabase/supabase-js';
-import { getSupabaseBrowserClient } from '@/lib/supabase';
 import AuthPortal from '@/components/AuthPortal';
 import AgentPipelineBar from '@/components/AgentPipelineBar';
 import ReportForm from '@/components/ReportForm';
 import ItemCard from '@/components/ItemCard';
 import MatchVerificationPanel from '@/components/MatchVerificationPanel';
 import AgentLogFeed from '@/components/AgentLogFeed';
-import type { SwarmState } from '@/types/findswarm';
+import type { AuthUser, SwarmState } from '@/types/findswarm';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+const TOKEN_STORAGE_KEY = 'findswarm_auth_token';
 
 type FilterType = 'ALL' | 'FOUND' | 'LOST' | 'MATCH_FOUND' | 'VERIFIED' | 'RECOVERED';
 type ActiveTab = 'feed' | 'matches' | 'report';
 
 export default function FindSwarmDashboard() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<AuthUser | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
   const [state, setState] = useState<SwarmState | null>(null);
@@ -44,31 +43,43 @@ export default function FindSwarmDashboard() {
   const [isVerifying, setIsVerifying] = useState(false);
 
   useEffect(() => {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
+    const token =
+      typeof window !== 'undefined' ? window.localStorage.getItem(TOKEN_STORAGE_KEY) : null;
+    if (!token) {
       setAuthChecking(false);
       return;
     }
 
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null);
-      setAuthChecking(false);
-    });
-
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setAuthChecking(false);
-    });
-
-    return () => {
-      listener.subscription.unsubscribe();
-    };
+    fetch(`${API_BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.user) {
+          setUser(data.user);
+        } else {
+          window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+        }
+      })
+      .catch(() => {
+        // Keep user at auth screen if session verification fails
+      })
+      .finally(() => {
+        setAuthChecking(false);
+      });
   }, []);
 
-  const handleSignOut = async () => {
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.signOut();
+  const handleAuthenticated = (authedUser: AuthUser, token: string) => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    }
+    setUser(authedUser);
+  };
+
+  const handleSignOut = () => {
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(TOKEN_STORAGE_KEY);
     }
     setUser(null);
   };
@@ -252,7 +263,7 @@ export default function FindSwarmDashboard() {
   }
 
   if (!user) {
-    return <AuthPortal />;
+    return <AuthPortal onAuthenticated={handleAuthenticated} />;
   }
 
   return (
@@ -317,7 +328,7 @@ export default function FindSwarmDashboard() {
           <div className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-200">
             <UserCheck className="h-3.5 w-3.5 text-sky-400" />
             <span className="max-w-[160px] truncate">
-              {user.user_metadata?.full_name || user.email}
+              {user.fullName || user.email}
             </span>
             <button
               type="button"
