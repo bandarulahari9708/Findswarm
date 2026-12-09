@@ -109,9 +109,7 @@ export default function AuthPortal() {
             );
           }
           if (error.message.toLowerCase().includes('invalid login credentials')) {
-            throw new Error(
-              'Invalid email or password. Only verified accounts with matching credentials can sign in.'
-            );
+            throw new Error('Invalid email or password.');
           }
           throw error;
         }
@@ -283,7 +281,7 @@ export default function AuthPortal() {
             </h3>
             <p className="mt-0.5 text-xs text-slate-400">
               {mode === 'login'
-                ? 'Only verified accounts with valid email and matching password can sign in.'
+                ? 'Enter your email and password to open the FindSwarm AI dashboard.'
                 : mode === 'signup'
                   ? 'Use a real email address (e.g. Gmail) and a strong password; email verification is required.'
                   : 'Enter your registered email and we will send a secure password reset link.'}
