@@ -32,7 +32,6 @@ type ActiveTab = 'feed' | 'matches' | 'report';
 export default function FindSwarmDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
-  const [demoGuest, setDemoGuest] = useState(false);
 
   const [state, setState] = useState<SwarmState | null>(null);
   const [loading, setLoading] = useState(true);
@@ -71,7 +70,6 @@ export default function FindSwarmDashboard() {
     if (supabase) {
       await supabase.auth.signOut();
     }
-    setDemoGuest(false);
     setUser(null);
   };
 
@@ -253,8 +251,8 @@ export default function FindSwarmDashboard() {
     );
   }
 
-  if (!user && !demoGuest) {
-    return <AuthPortal onDemoGuestEnter={() => setDemoGuest(true)} />;
+  if (!user) {
+    return <AuthPortal />;
   }
 
   return (
@@ -319,7 +317,7 @@ export default function FindSwarmDashboard() {
           <div className="flex items-center gap-2 rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-1.5 text-xs text-slate-200">
             <UserCheck className="h-3.5 w-3.5 text-sky-400" />
             <span className="max-w-[160px] truncate">
-              {user?.user_metadata?.full_name || user?.email || 'Demo Guest'}
+              {user.user_metadata?.full_name || user.email}
             </span>
             <button
               type="button"

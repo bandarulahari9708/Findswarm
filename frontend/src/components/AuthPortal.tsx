@@ -20,11 +20,41 @@ import { getSupabaseBrowserClient } from '@/lib/supabase';
 
 type AuthMode = 'login' | 'signup' | 'forgot';
 
-interface AuthPortalProps {
-  onDemoGuestEnter: () => void;
+const BLOCKED_DUMMY_DOMAINS = new Set([
+  'example.com',
+  'example.org',
+  'test.com',
+  'fake.com',
+  'invalid.com',
+  'mailinator.com',
+  'tempmail.com',
+  'yopmail.com',
+]);
+
+function validateEmailAddress(rawEmail: string): string | null {
+  const email = rawEmail.trim().toLowerCase();
+  const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
+  if (!emailRegex.test(email)) {
+    return 'Please enter a valid email address (e.g. name@gmail.com).';
+  }
+  const domain = email.split('@')[1];
+  if (BLOCKED_DUMMY_DOMAINS.has(domain)) {
+    return `Dummy or disposable email domain (${domain}) is not allowed. Please use your valid email address.`;
+  }
+  return null;
 }
 
-export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
+function validateStrongPassword(password: string): string | null {
+  if (password.length < 8) {
+    return 'Password must be at least 8 characters long.';
+  }
+  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+    return 'Password must include uppercase, lowercase, and at least one number.';
+  }
+  return null;
+}
+
+export default function AuthPortal() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [fullName, setFullName] = useState('');
   const [campusId, setCampusId] = useState('');
@@ -53,9 +83,10 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
       return;
     }
 
-    const cleanEmail = email.trim();
-    if (!cleanEmail) {
-      setErrorMsg('Please enter your email address.');
+    const cleanEmail = email.trim().toLowerCase();
+    const emailError = validateEmailAddress(cleanEmail);
+    if (emailError) {
+      setErrorMsg(emailError);
       return;
     }
 
@@ -67,19 +98,35 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
           setLoading(false);
           return;
         }
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
         });
-        if (error) throw error;
+        if (error) {
+          if (error.message.toLowerCase().includes('email not confirmed')) {
+            throw new Error(
+              'Your email is not verified yet. Please click the verification link sent to your inbox before signing in.'
+            );
+          }
+          if (error.message.toLowerCase().includes('invalid login credentials')) {
+            throw new Error(
+              'Invalid email or password. Only verified accounts with matching credentials can sign in.'
+            );
+          }
+          throw error;
+        }
+        if (!data.session) {
+          throw new Error('Authentication failed. Please verify your email and try again.');
+        }
       } else if (mode === 'signup') {
         if (!fullName.trim()) {
           setErrorMsg('Please enter your full name.');
           setLoading(false);
           return;
         }
-        if (password.length < 6) {
-          setErrorMsg('Password must be at least 6 characters.');
+        const pwdError = validateStrongPassword(password);
+        if (pwdError) {
+          setErrorMsg(pwdError);
           setLoading(false);
           return;
         }
@@ -104,7 +151,7 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
 
         if (data.user && !data.session) {
           setSuccessMsg(
-            `Account created for ${cleanEmail}! Please check your inbox to verify your email, then log in.`
+            `Verification email sent to ${cleanEmail}. Confirm your email from your inbox, then sign in with your password.`
           );
           setMode('login');
           setPassword('');
@@ -120,7 +167,7 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
         });
         if (error) throw error;
         setSuccessMsg(
-          `Password reset link sent to ${cleanEmail}. Check your inbox (and spam folder) to set a new password.`
+          `Password reset link sent to ${cleanEmail}. Open the link in your inbox to set a new password.`
         );
       }
     } catch (err: unknown) {
@@ -152,8 +199,8 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
               Autonomous 4-Agent Lost &amp; Found Verification
             </h2>
             <p className="mt-2.5 text-xs leading-relaxed text-slate-400">
-              Sign in with your campus account to report lost or found belongings, run Gemini
-              multimodal matching, and unlock your 4-digit locker handover PIN.
+              Verified account access required. Sign in with your registered email and password
+              to report belongings, run Gemini multimodal matching, and unlock handover PINs.
             </p>
 
             <div className="mt-6 space-y-2.5">
@@ -172,10 +219,10 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
                 <div>
                   <p className="text-xs font-semibold text-slate-200">
-                    Anti-Fraud Ownership Gate
+                    Verified Identity &amp; Anti-Fraud Gate
                   </p>
                   <p className="text-[11px] text-slate-400">
-                    Hidden-clue quizzes protect items before releasing pickup PINs.
+                    Email-verified accounts and hidden-clue quizzes protect all campus items.
                   </p>
                 </div>
               </div>
@@ -183,7 +230,7 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
           </div>
 
           <div className="mt-6 border-t border-slate-800/80 pt-4 text-[11px] text-slate-500">
-            Secured by Supabase Auth &amp; Postgres
+            Protected by Supabase Email Verification &amp; RLS
           </div>
         </div>
 
@@ -229,17 +276,17 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
           <div className="mb-5">
             <h3 className="text-lg font-bold text-white">
               {mode === 'login'
-                ? 'Welcome back'
+                ? 'Sign in to FindSwarm AI'
                 : mode === 'signup'
-                  ? 'Create your campus account'
+                  ? 'Create a verified account'
                   : 'Reset your password'}
             </h3>
             <p className="mt-0.5 text-xs text-slate-400">
               {mode === 'login'
-                ? 'Enter your credentials to open the FindSwarm AI dashboard.'
+                ? 'Only verified accounts with valid email and matching password can sign in.'
                 : mode === 'signup'
-                  ? 'Register once to track reports, challenges, and handover PINs.'
-                  : 'Enter your registered email and we will send a secure reset link.'}
+                  ? 'Use a real email address (e.g. Gmail) and a strong password; email verification is required.'
+                  : 'Enter your registered email and we will send a secure password reset link.'}
             </p>
           </div>
 
@@ -279,7 +326,7 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
 
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-300">
-                Email Address *
+                Valid Email Address *
               </label>
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-500" />
@@ -288,7 +335,7 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="student@bestiu.edu.in"
+                  placeholder="yourname@gmail.com"
                   className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-3 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                 />
               </div>
@@ -315,7 +362,11 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder={mode === 'signup' ? 'At least 6 characters' : '••••••••'}
+                    placeholder={
+                      mode === 'signup'
+                        ? '8+ chars with uppercase, lowercase & number'
+                        : 'Enter your account password'
+                    }
                     className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 py-2 pl-9 pr-10 text-sm text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                   <button
@@ -371,56 +422,45 @@ export default function AuthPortal({ onDemoGuestEnter }: AuthPortalProps) {
               {loading ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Processing...
+                  Verifying...
                 </>
               ) : (
                 <>
                   {mode === 'login'
-                    ? 'Sign In to FindSwarm'
+                    ? 'Sign In'
                     : mode === 'signup'
-                      ? 'Create Account'
-                      : 'Send Reset Link'}
+                      ? 'Create Verified Account'
+                      : 'Send Password Reset Link'}
                   <ArrowRight className="h-4 w-4" />
                 </>
               )}
             </button>
           </form>
 
-          {/* Footer helper links & hackathon guest bypass */}
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs">
-            <div className="text-slate-400">
-              {mode === 'login' ? (
-                <>
-                  New to BESTIU?{' '}
-                  <button
-                    type="button"
-                    onClick={() => switchMode('signup')}
-                    className="font-semibold text-sky-400 hover:text-sky-300"
-                  >
-                    Create an account
-                  </button>
-                </>
-              ) : (
-                <>
-                  Already have an account?{' '}
-                  <button
-                    type="button"
-                    onClick={() => switchMode('login')}
-                    className="font-semibold text-sky-400 hover:text-sky-300"
-                  >
-                    Sign in
-                  </button>
-                </>
-              )}
-            </div>
-
-            <button
-              type="button"
-              onClick={onDemoGuestEnter}
-              className="rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-1.5 text-[11px] font-medium text-slate-300 transition hover:bg-slate-700 hover:text-white"
-            >
-              Demo Guest Access →
-            </button>
+          <div className="mt-5 border-t border-slate-800/80 pt-4 text-center text-xs text-slate-400">
+            {mode === 'login' ? (
+              <>
+                Don&apos;t have an account yet?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('signup')}
+                  className="font-semibold text-sky-400 hover:text-sky-300"
+                >
+                  Create an account
+                </button>
+              </>
+            ) : (
+              <>
+                Already have a verified account?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="font-semibold text-sky-400 hover:text-sky-300"
+                >
+                  Back to Login
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

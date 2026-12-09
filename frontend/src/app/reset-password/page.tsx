@@ -43,8 +43,8 @@ export default function ResetPasswordPage() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (password.length < 6) {
-      setErrorMsg('New password must be at least 6 characters.');
+    if (password.length < 8 || !/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
+      setErrorMsg('Password must be 8+ characters with uppercase, lowercase, and at least one number.');
       return;
     }
     if (password !== confirmPassword) {
