@@ -12,6 +12,7 @@ import {
   Loader2,
   ArrowLeft,
 } from 'lucide-react';
+import { validateEmailAddress, validateStrongPassword } from '@/lib/authValidation';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -30,15 +31,15 @@ export default function ResetPasswordPage() {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    if (
-      password.length < 8 ||
-      !/[A-Z]/.test(password) ||
-      !/[a-z]/.test(password) ||
-      !/[0-9]/.test(password)
-    ) {
-      setErrorMsg(
-        'Password must be 8+ characters with uppercase, lowercase, and at least one number.'
-      );
+    const emailError = validateEmailAddress(email);
+    if (emailError) {
+      setErrorMsg(emailError);
+      return;
+    }
+
+    const pwdError = validateStrongPassword(password);
+    if (pwdError) {
+      setErrorMsg(pwdError);
       return;
     }
     if (password !== confirmPassword) {

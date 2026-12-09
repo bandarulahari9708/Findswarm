@@ -149,7 +149,7 @@ test('ResetPasswordPage: passes axe-core and validates password strength', async
   fireEvent.change(getByLabelText(/^New Password/i), { target: { value: 'weak' } });
   fireEvent.change(getByLabelText(/Confirm New Password/i), { target: { value: 'weak' } });
   fireEvent.submit(container.querySelector('form'));
-  await waitFor(() => assert.ok(getByText(/8\+ characters/i)));
+  await waitFor(() => assert.ok(getByText(/at least 8 characters/i)));
 });
 
 test('ReportForm: passes axe-core, preserves input on failure, and clears on success', async () => {

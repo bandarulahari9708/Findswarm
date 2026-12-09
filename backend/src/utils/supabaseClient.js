@@ -5,16 +5,23 @@ let lastSyncOk = false;
 
 export function getSupabaseConfig() {
   if (process.env.FINDSWARM_OFFLINE_TEST === '1') {
-    return { url: null, key: null, projectRef: null, configured: false };
+    return { url: null, key: null, projectRef: null, configured: false, usingServiceRole: false };
   }
   const url = process.env.SUPABASE_URL?.trim();
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
   const key =
-    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
+    serviceRoleKey ||
     process.env.SUPABASE_PUBLISHABLE_KEY?.trim() ||
     process.env.SUPABASE_ANON_KEY?.trim();
 
   const projectRef = url ? url.replace(/^https?:\/\//, '').split('.')[0] : null;
-  return { url, key, projectRef, configured: Boolean(url && key) };
+  return {
+    url,
+    key,
+    projectRef,
+    configured: Boolean(url && key),
+    usingServiceRole: Boolean(serviceRoleKey),
+  };
 }
 
 export function getSupabaseClient() {

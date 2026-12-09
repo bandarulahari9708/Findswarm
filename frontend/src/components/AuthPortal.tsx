@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { AuthUser } from '@/types/findswarm';
+import { validateEmailAddress, validateStrongPassword } from '@/lib/authValidation';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
 
@@ -24,40 +25,6 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 
 interface AuthPortalProps {
   onAuthenticated: (user: AuthUser, token: string) => void;
-}
-
-const BLOCKED_DUMMY_DOMAINS = new Set([
-  'example.com',
-  'example.org',
-  'test.com',
-  'fake.com',
-  'invalid.com',
-  'mailinator.com',
-  'tempmail.com',
-  'yopmail.com',
-]);
-
-function validateEmailAddress(rawEmail: string): string | null {
-  const email = rawEmail.trim().toLowerCase();
-  const emailRegex = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/;
-  if (!emailRegex.test(email)) {
-    return 'Please enter a valid email address (e.g. name@gmail.com).';
-  }
-  const domain = email.split('@')[1];
-  if (BLOCKED_DUMMY_DOMAINS.has(domain)) {
-    return `Dummy or disposable email domain (${domain}) is not allowed. Please use your valid email address.`;
-  }
-  return null;
-}
-
-function validateStrongPassword(password: string): string | null {
-  if (password.length < 8) {
-    return 'Password must be at least 8 characters long.';
-  }
-  if (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password)) {
-    return 'Password must include uppercase, lowercase, and at least one number.';
-  }
-  return null;
 }
 
 export default function AuthPortal({ onAuthenticated }: AuthPortalProps) {

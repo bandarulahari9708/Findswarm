@@ -113,6 +113,33 @@ function getUserFacingMatchLabel(match: MatchRecord): string {
   return 'Candidate Match';
 }
 
+const SIMULATION_PRESETS: { keywords: string[]; ownerAnswers: [string, string] }[] = [
+  {
+    keywords: ['headphone', 'sony'],
+    ownerAnswers: [
+      'Small silver diagonal scratch on the left earcup',
+      'Dark grey soft zip pouch with a spare AUX cable inside',
+    ],
+  },
+  {
+    keywords: ['wildcraft', 'calculator', 'backpack'],
+    ownerAnswers: [
+      'Orange circular CSE keychain tag on the side zipper',
+      'Casio fx-991EX scientific calculator and yellow spiral OS & DBMS notebook',
+    ],
+  },
+];
+
+const DEFAULT_OWNER_ANSWERS: [string, string] = [
+  'Navy blue BESTIU lanyard strap with transparent vertical PVC sleeve',
+  'Red library barcode sticker on the back and CSE-AI department',
+];
+
+const IMPOSTOR_ANSWERS: [string, string] = [
+  'No marks, completely brand new',
+  'Nothing else inside, just plain',
+];
+
 export default function MatchVerificationPanel({
   matches,
   challenges,
@@ -165,39 +192,18 @@ export default function MatchVerificationPanel({
   };
 
   const fillSimulation = (match: MatchRecord, mode: 'owner' | 'impostor') => {
-    const text = `${match.foundTitle} ${match.lostTitle}`.toLowerCase();
     if (mode === 'impostor') {
-      setAnswerMap((prev) => ({
-        ...prev,
-        [match.matchId]: ['No marks, completely brand new', 'Nothing else inside, just plain'],
-      }));
+      setAnswerMap((prev) => ({ ...prev, [match.matchId]: IMPOSTOR_ANSWERS }));
       return;
     }
-    if (text.includes('headphone') || text.includes('sony')) {
-      setAnswerMap((prev) => ({
-        ...prev,
-        [match.matchId]: [
-          'Small silver diagonal scratch on the left earcup',
-          'Dark grey soft zip pouch with a spare AUX cable inside',
-        ],
-      }));
-    } else if (text.includes('wildcraft') || text.includes('calculator') || text.includes('backpack')) {
-      setAnswerMap((prev) => ({
-        ...prev,
-        [match.matchId]: [
-          'Orange circular CSE keychain tag on the side zipper',
-          'Casio fx-991EX scientific calculator and yellow spiral OS & DBMS notebook',
-        ],
-      }));
-    } else {
-      setAnswerMap((prev) => ({
-        ...prev,
-        [match.matchId]: [
-          'Navy blue BESTIU lanyard strap with transparent vertical PVC sleeve',
-          'Red library barcode sticker on the back and CSE-AI department',
-        ],
-      }));
-    }
+    const text = `${match.foundTitle} ${match.lostTitle}`.toLowerCase();
+    const matched = SIMULATION_PRESETS.find((preset) =>
+      preset.keywords.some((kw) => text.includes(kw))
+    );
+    setAnswerMap((prev) => ({
+      ...prev,
+      [match.matchId]: matched ? matched.ownerAnswers : DEFAULT_OWNER_ANSWERS,
+    }));
   };
 
   const renderMatchCard = (match: MatchRecord) => {

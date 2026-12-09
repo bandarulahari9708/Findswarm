@@ -47,18 +47,23 @@ app.use(express.json({ limit: '10mb' }));
 app.use('/uploads', express.static(uploadsDir));
 app.use('/api/auth', authRoutes);
 
-let hydrationPromise = null;
+let initialHydrated = false;
 async function ensureHydrated() {
-  if (!hydrationPromise) {
-    hydrationPromise = hydrateStoreFromSupabase().catch((err) => {
+  if (getSupabaseConfig().configured) {
+    // Refresh from Postgres across serverless instances so warm containers never serve stale state
+    await hydrateStoreFromSupabase().catch((err) => {
       console.warn('Hydration warning:', err?.message || err);
     });
+    initialHydrated = true;
+    return;
   }
-  await hydrationPromise;
+  if (!initialHydrated) {
+    initialHydrated = true;
+  }
 }
 
 app.use(async (req, _res, next) => {
-  if (req.path.startsWith('/api')) {
+  if (req.path.startsWith('/api') && !req.path.startsWith('/api/auth') && req.path !== '/api/health') {
     await ensureHydrated();
   }
   next();
