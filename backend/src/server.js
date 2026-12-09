@@ -12,8 +12,16 @@ import {
   getPublicItem,
   getPublicChallenge,
   getPublicState,
+  hydrateStoreFromSupabase,
   resetDemoStore,
 } from './data/itemsStore.js';
+import {
+  getSupabaseConfig,
+  isSupabaseSynced,
+  syncItemToSupabase,
+  syncMatchesToSupabase,
+  syncChallengeToSupabase,
+} from './utils/supabaseClient.js';
 import { runVisionAgent } from './agents/visionAgent.js';
 import { runMatcherAgent } from './agents/matcherAgent.js';
 import {
@@ -64,11 +72,17 @@ function saveUploadedFile(file, itemId) {
 }
 
 app.get('/api/health', (_req, res) => {
+  const sb = getSupabaseConfig();
   res.json({
     ok: true,
     service: 'FindSwarm AI Backend',
     port: PORT,
     geminiEnabled: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    supabase: {
+      configured: sb.configured,
+      synced: isSupabaseSynced(),
+      projectRef: sb.projectRef,
+    },
   });
 });
 
@@ -157,6 +171,9 @@ app.post('/api/items/submit', upload.single('image'), async (req, res) => {
       appendLog,
     });
 
+    await syncItemToSupabase(newItem);
+    await syncMatchesToSupabase(matches);
+
     // Agent 3: Ownership Verification Challenge (auto-triggered when confidence > 65%)
     let verificationChallenge = null;
     if (topMatchForVerification) {
@@ -171,6 +188,9 @@ app.post('/api/items/submit', upload.single('image'), async (req, res) => {
           appendLog,
         });
         verificationChallenge = getPublicChallenge(challenge);
+        await syncItemToSupabase(lostItem);
+        await syncItemToSupabase(foundItem);
+        await syncChallengeToSupabase(challenge);
       }
     }
 
@@ -224,6 +244,9 @@ app.post('/api/items/match/:itemId', async (req, res) => {
       appendLog,
     });
 
+    await syncItemToSupabase(item);
+    await syncMatchesToSupabase(matches);
+
     let verificationChallenge = null;
     if (topMatchForVerification) {
       const lostItem = store.items.find((i) => i.id === topMatchForVerification.lostItemId);
@@ -237,6 +260,9 @@ app.post('/api/items/match/:itemId', async (req, res) => {
           appendLog,
         });
         verificationChallenge = getPublicChallenge(challenge);
+        await syncItemToSupabase(lostItem);
+        await syncItemToSupabase(foundItem);
+        await syncChallengeToSupabase(challenge);
       }
     }
 
@@ -308,6 +334,11 @@ app.post('/api/items/verify', async (req, res) => {
       });
     }
 
+    await syncItemToSupabase(foundItem);
+    if (lostItem) await syncItemToSupabase(lostItem);
+    await syncMatchesToSupabase([match]);
+    await syncChallengeToSupabase(challenge);
+
     return res.json({
       verified: evalResult.verified,
       score: evalResult.score,
@@ -326,7 +357,7 @@ app.post('/api/items/verify', async (req, res) => {
  * POST /api/items/recover
  * Confirms physical handover with 4-digit PIN and marks item RECOVERED.
  */
-app.post('/api/items/recover', (req, res) => {
+app.post('/api/items/recover', async (req, res) => {
   const { matchId, itemId, pin } = req.body || {};
   const match = matchId ? store.matches.find((m) => m.matchId === matchId) : null;
   const foundItem = match
@@ -344,6 +375,10 @@ app.post('/api/items/recover', (req, res) => {
     return res.status(400).json({ ...result, state: getPublicState() });
   }
 
+  await syncItemToSupabase(foundItem);
+  if (lostItem) await syncItemToSupabase(lostItem);
+  if (match) await syncMatchesToSupabase([match]);
+
   return res.json({ ...result, state: getPublicState() });
 });
 
@@ -351,11 +386,17 @@ app.post('/api/items/recover', (req, res) => {
  * POST /api/demo/reset
  * Resets store to clean initial seeded state for live demos.
  */
-app.post('/api/demo/reset', (_req, res) => {
-  const state = resetDemoStore();
+app.post('/api/demo/reset', async (_req, res) => {
+  const state = await resetDemoStore();
   res.json({ ok: true, state });
 });
 
+await hydrateStoreFromSupabase();
+
 app.listen(PORT, () => {
+  const sb = getSupabaseConfig();
   console.log(`FindSwarm AI Backend listening on http://localhost:${PORT}`);
+  if (sb.configured) {
+    console.log(`Supabase linked: ${sb.url} (synced=${isSupabaseSynced()})`);
+  }
 });

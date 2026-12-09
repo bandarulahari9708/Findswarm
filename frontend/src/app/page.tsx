@@ -5,6 +5,7 @@ import {
   Radar,
   RotateCcw,
   Cpu,
+  Database,
   Layers,
   ShieldCheck,
   PackageCheck,
@@ -224,6 +225,19 @@ export default function FindSwarmDashboard() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
+          <div
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
+              state?.supabase?.synced
+                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                : 'border-slate-700 bg-slate-800/70 text-slate-300'
+            }`}
+          >
+            <Database className="h-3.5 w-3.5" />
+            {state?.supabase?.configured
+              ? `Supabase ${state.supabase.synced ? 'Synced' : 'Linked'} (${state.supabase.projectRef})`
+              : 'In-Memory Store'}
+          </div>
+
           <div
             className={`flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium ${
               state?.geminiEnabled

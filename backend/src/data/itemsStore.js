@@ -1,7 +1,14 @@
 /**
- * In-memory Campus Lost & Found store seeded with 6 realistic BESTIU campus items.
- * Coordinates state across the 4 autonomous FindSwarm agents.
+ * Campus Lost & Found store seeded with 6 realistic BESTIU campus items,
+ * backed by Supabase Postgres persistence with seamless in-memory fallback.
  */
+import {
+  getSupabaseConfig,
+  isSupabaseSynced,
+  loadStateFromSupabase,
+  resetSupabaseDemo,
+  syncLogToSupabase,
+} from '../utils/supabaseClient.js';
 
 const BASE_NOW = new Date('2026-12-09T11:30:00+05:30').getTime();
 const hoursAgo = (h) => new Date(BASE_NOW - h * 60 * 60 * 1000).toISOString();
@@ -286,7 +293,25 @@ export function appendLog({ agent, stage, level = 'info', message, itemId = null
   if (store.agent_logs.length > 120) {
     store.agent_logs.length = 120;
   }
+  void syncLogToSupabase(entry);
   return entry;
+}
+
+export async function hydrateStoreFromSupabase() {
+  const remote = await loadStateFromSupabase();
+  if (!remote) return false;
+
+  if (remote.items.length > 0) {
+    store.items = remote.items;
+    store.matches = remote.matches;
+    store.challenges = new Map(remote.challenges.map((c) => [c.matchId, c]));
+    if (remote.agent_logs.length > 0) {
+      store.agent_logs = remote.agent_logs;
+    }
+  } else {
+    await resetSupabaseDemo(store.items, store.agent_logs);
+  }
+  return true;
 }
 
 export function getPublicItem(item) {
@@ -326,6 +351,7 @@ export function getPublicState() {
   const lostItems = store.items.filter((i) => i.type === 'LOST').map(getPublicItem);
   const foundItems = store.items.filter((i) => i.type === 'FOUND').map(getPublicItem);
   const activeChallenges = Array.from(store.challenges.values()).map(getPublicChallenge);
+  const sbConfig = getSupabaseConfig();
   return {
     lostItems,
     foundItems,
@@ -334,13 +360,19 @@ export function getPublicState() {
     agent_logs: store.agent_logs,
     campusLocations: CAMPUS_LOCATIONS,
     geminiEnabled: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim()),
+    supabase: {
+      configured: sbConfig.configured,
+      synced: isSupabaseSynced(),
+      projectRef: sbConfig.projectRef,
+    },
   };
 }
 
-export function resetDemoStore() {
+export async function resetDemoStore() {
   store.items = createSeedItems();
   store.matches = [];
   store.challenges = new Map();
   store.agent_logs = createSeedLogs();
+  await resetSupabaseDemo(store.items, store.agent_logs);
   return getPublicState();
 }

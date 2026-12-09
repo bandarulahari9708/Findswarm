@@ -96,4 +96,9 @@ export interface SwarmState {
   agent_logs: AgentLogEntry[];
   campusLocations: string[];
   geminiEnabled: boolean;
+  supabase?: {
+    configured: boolean;
+    synced: boolean;
+    projectRef: string | null;
+  };
 }
