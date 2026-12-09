@@ -18,6 +18,7 @@ import {
   Wrench,
   ChevronDown,
   ChevronUp,
+  Search,
 } from 'lucide-react';
 import AuthPortal from '@/components/AuthPortal';
 import AgentPipelineBar from '@/components/AgentPipelineBar';
@@ -53,6 +54,7 @@ export default function FindSwarmDashboard() {
   const [showDevDrawer, setShowDevDrawer] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>('feed');
   const [filter, setFilter] = useState<FilterType>('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
   const [pipelineStage, setPipelineStage] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [matchingItemId, setMatchingItemId] = useState<string | null>(null);
@@ -141,7 +143,7 @@ export default function FindSwarmDashboard() {
     fetchState();
   }, [fetchState]);
 
-  const handleSubmitReport = async (formData: FormData) => {
+  const handleSubmitReport = async (formData: FormData): Promise<boolean> => {
     setIsSubmitting(true);
     setSwarmError(null);
     setPipelineStage(1);
@@ -172,6 +174,7 @@ export default function FindSwarmDashboard() {
         setPipelineStage(2);
         setActiveTab('feed');
       }
+      return true;
     } catch (err: unknown) {
       setSwarmError({
         agentStep: 'Agent 1 — Vision & Metadata',
@@ -180,6 +183,7 @@ export default function FindSwarmDashboard() {
         retryLabel: 'Retry Submit',
         onRetry: () => void handleSubmitReport(formData),
       });
+      return false;
     } finally {
       setIsSubmitting(false);
     }
@@ -333,12 +337,30 @@ export default function FindSwarmDashboard() {
   }, [state]);
 
   const filteredItems = useMemo(() => {
-    if (filter === 'ALL') return allItems;
-    if (filter === 'FOUND' || filter === 'LOST') {
-      return allItems.filter((i) => i.type === filter);
-    }
-    return allItems.filter((i) => i.status === filter);
-  }, [allItems, filter]);
+    const byStatusOrType =
+      filter === 'ALL'
+        ? allItems
+        : filter === 'FOUND' || filter === 'LOST'
+          ? allItems.filter((i) => i.type === filter)
+          : allItems.filter((i) => i.status === filter);
+
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return byStatusOrType;
+
+    return byStatusOrType.filter((item) => {
+      const haystack = [
+        item.title,
+        item.description,
+        item.location,
+        item.extracted_attributes?.category || '',
+        item.extracted_attributes?.brand_or_model || '',
+        ...(item.extracted_attributes?.primary_colors || []),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return haystack.includes(q);
+    });
+  }, [allItems, filter, searchQuery]);
 
   if (authChecking) {
     return (
@@ -654,7 +676,29 @@ export default function FindSwarmDashboard() {
             />
           ) : (
             <div className="space-y-4">
-              {/* Quick inline callout to jump to report */}
+              {/* Search Bar for Lost & Found Items */}
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-slate-500" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search lost or found items by name, location, color, or category..."
+                  aria-label="Search lost or found items"
+                  className="w-full rounded-xl border border-slate-800 bg-slate-900/80 py-2 pl-10 pr-9 text-xs text-white placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    aria-label="Clear search"
+                    className="absolute right-2.5 top-2 rounded-md p-0.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {filteredItems.map((item) => (
                   <ItemCard

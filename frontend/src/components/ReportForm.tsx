@@ -4,9 +4,18 @@ import React, { useState } from 'react';
 import { Upload, Sparkles, MapPin, Mail, Clock, Lock, Loader2, X } from 'lucide-react';
 import type { ItemType } from '@/types/findswarm';
 
+const DEFAULT_LOCATIONS = [
+  'Central Library 2nd Floor',
+  'Main Cafeteria',
+  'CSE Lab Block B',
+  'Auditorium Lobby',
+  'Sports Complex',
+  'Main Gate Security Desk',
+];
+
 interface ReportFormProps {
   campusLocations: string[];
-  onSubmitReport: (formData: FormData) => Promise<void>;
+  onSubmitReport: (formData: FormData) => Promise<boolean>;
   isSubmitting: boolean;
   defaultEmail?: string;
 }
@@ -17,10 +26,11 @@ export default function ReportForm({
   isSubmitting,
   defaultEmail = '',
 }: ReportFormProps) {
+  const locationOptions = campusLocations.length > 0 ? campusLocations : DEFAULT_LOCATIONS;
   const [type, setType] = useState<ItemType>('LOST');
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
-  const [location, setLocation] = useState(campusLocations[0] || 'Central Library 2nd Floor');
+  const [location, setLocation] = useState(locationOptions[0]);
   const [contactEmail, setContactEmail] = useState(defaultEmail);
   const [hiddenClue, setHiddenClue] = useState('');
   const [timestamp, setTimestamp] = useState(() => {
@@ -74,12 +84,17 @@ export default function ReportForm({
       return;
     }
 
+    const parsedDate = timestamp ? new Date(timestamp) : new Date();
+    const safeIso = Number.isNaN(parsedDate.getTime())
+      ? new Date().toISOString()
+      : parsedDate.toISOString();
+
     const fd = new FormData();
     fd.append('type', type);
     fd.append('title', title.trim());
     fd.append('description', description.trim());
     fd.append('location', location);
-    fd.append('timestamp', new Date(timestamp).toISOString());
+    fd.append('timestamp', safeIso);
     fd.append('contactEmail', contactEmail.trim() || 'student@bestiu.edu.in');
     if (hiddenClue.trim()) {
       fd.append('hiddenClue', hiddenClue.trim());
@@ -88,11 +103,13 @@ export default function ReportForm({
       fd.append('image', imageFile);
     }
 
-    await onSubmitReport(fd);
-    setTitle('');
-    setDescription('');
-    setHiddenClue('');
-    clearImage();
+    const ok = await onSubmitReport(fd);
+    if (ok) {
+      setTitle('');
+      setDescription('');
+      setHiddenClue('');
+      clearImage();
+    }
   };
 
   return (
@@ -178,7 +195,7 @@ export default function ReportForm({
               onChange={(e) => setLocation(e.target.value)}
               className="w-full rounded-xl border border-slate-700/80 bg-slate-950/70 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
             >
-              {campusLocations.map((loc) => (
+              {locationOptions.map((loc) => (
                 <option key={loc} value={loc}>
                   {loc}
                 </option>

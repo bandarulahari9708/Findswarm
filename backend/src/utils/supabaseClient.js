@@ -4,6 +4,9 @@ let client = null;
 let lastSyncOk = false;
 
 export function getSupabaseConfig() {
+  if (process.env.FINDSWARM_OFFLINE_TEST === '1') {
+    return { url: null, key: null, projectRef: null, configured: false };
+  }
   const url = process.env.SUPABASE_URL?.trim();
   const key =
     process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ||
